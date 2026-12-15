@@ -578,3 +578,16 @@ button:active:not(:disabled){transform:scale(.98)}
 .gic-key-note{margin-top:12px;padding:12px 15px;border:1px solid #cbdcfb;border-radius:13px;background:#f1f6ff;color:#273b73}
 .gic-key-note b{font-size:13px}.gic-key-note p{margin:4px 0 0;font-size:12px;line-height:1.5}
 @media(max-width:560px){.gic-visual-grid{gap:8px}.gic-stage-copy{padding:8px 7px 10px}.gic-stage-copy b{font-size:12px}.gic-stage-copy p{font-size:10px}}
+
+
+/* Separate poster preview: preserve the original DENTWIN login and report styling */
+.data-columns{grid-template-columns:225px minmax(390px,1fr);max-width:1100px}
+.editor-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.editor-actions .save{margin-top:0}
+.preview-action{background:#477bc9}
+.preview-page{max-width:1000px;margin:18px auto;padding:0 14px}
+.preview-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.preview-toolbar h2{font-size:18px;margin:0;color:#4e4775}
+@media(max-width:980px){.data-columns{grid-template-columns:1fr}}
+@media(max-width:560px){.editor-actions{grid-template-columns:1fr}.preview-toolbar{flex-wrap:wrap}}
+@media print{.preview-page{max-width:none;margin:0;padding:0}.preview-toolbar{display:none!important}}
