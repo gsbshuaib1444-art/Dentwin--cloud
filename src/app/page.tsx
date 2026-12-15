@@ -29,20 +29,11 @@ const photoSlots = [{key:'front',label:'Frontal'},{key:'right_molar',label:'Righ
 const radiographSlots = [{key:'iopa_photo',label:'IOPA radiograph'},{key:'opg_photo',label:'OPG radiograph'}];
 
 function printPosterPreview(){
- const source=document.querySelector('.preview-page');
- if(!source){window.print();return}
- const printWindow=window.open('','_blank');
- if(!printWindow){window.focus();window.print();return}
- const clone=source.cloneNode(true) as HTMLElement;
- clone.querySelectorAll('.no-print,.preview-toolbar,.preview-save-message').forEach(el=>el.remove());
- const styles=Array.from(document.querySelectorAll('style,link[rel="stylesheet"]')).map(el=>el.outerHTML).join('');
- printWindow.document.open();
- printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DENTWIN Poster</title>'+styles+'</head><body>'+clone.outerHTML+'</body></html>');
- printWindow.document.close();
- const doPrint=()=>{try{printWindow.focus();printWindow.print()}catch{window.focus();window.print()}};
- const images=Array.from(printWindow.document.images);
- Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise<void>(resolve=>{img.onload=()=>resolve();img.onerror=()=>resolve()}))).then(()=>setTimeout(doPrint,350));
- setTimeout(doPrint,2500);
+ // Invoke the browser's native print dialog directly from the click gesture.
+ // This preserves the standard printer options (copies, colour, duplex, etc.)
+ // and lets the existing @media print rules isolate the poster.
+ window.focus();
+ window.print();
 }
 export default function Home() {
  const [session,setSession]=useState<any>(null),[email,setEmail]=useState(''),[password,setPassword]=useState('');
