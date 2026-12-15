@@ -32,7 +32,7 @@ function printPosterPreview(){
  // Open the same-origin print view in a fresh tab. That view invokes the
  // browser's native print dialogue after the poster and its images render.
  const printWindow=window.open('/?posterPreview=1&autoPrint=1','_blank');
- if(!printWindow)setMessage('Please allow pop-ups for DENTWIN to open the print dialogue.');
+ if(!printWindow)window.alert('Please allow pop-ups for DENTWIN to open the print dialogue.');
 }
 export default function Home() {
  const [session,setSession]=useState<any>(null),[email,setEmail]=useState(''),[password,setPassword]=useState('');
