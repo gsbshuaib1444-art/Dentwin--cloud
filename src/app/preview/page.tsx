@@ -9,7 +9,7 @@ export default function PreviewPage(){
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
  useEffect(()=>{
   try{
-   const raw=sessionStorage.getItem('dentwin-poster-preview');
+   const raw=localStorage.getItem('dentwin-poster-preview');
    if(raw){setSnapshot(JSON.parse(raw) as Snapshot);}
   }catch{}
  },[]);
