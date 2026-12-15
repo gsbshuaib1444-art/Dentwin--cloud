@@ -46,13 +46,15 @@ export default function Home() {
  async function signed(path:string){if(!supabase)return '';const {data}=await supabase.storage.from('patient-photos').createSignedUrl(path,3600);return data?.signedUrl||''}
  async function printPoster(){if(!selected)return;const imgs:Record<string,string>={};for(const [k,v] of Object.entries(selected.photos||{}))imgs[k]=await signed(v);setPreviews(imgs);setTimeout(()=>window.print(),500)}
  async function previewPoster(){
+  const previewWindow=window.open('about:blank','_blank');
+  if(!previewWindow){setMessage('Allow pop-ups to open the poster preview.');return}
   const photos:Record<string,string>={...(selected?.photos||{})};
   const imagePreviews:Record<string,string>={...previews};
   for(const [slot,file] of Object.entries(uploads)){if(file){photos[slot]='preview-'+slot;imagePreviews[slot]=URL.createObjectURL(file)}}
   if(selected){for(const [slot,path] of Object.entries(selected.photos||{})){if(!imagePreviews[slot]){const url=await signed(path);if(url)imagePreviews[slot]=url}}}
   const snapshot={patient:{...blank(),...form,id:selected?.id||'preview',photos} as Patient,previews:imagePreviews};
-  sessionStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
-  window.open('/preview','_blank');
+  localStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
+  previewWindow.location.href='/preview';
  }
  const filtered=patients.filter(p=>p.study_id.toLowerCase().includes(search.toLowerCase())||(p.age||'').toLowerCase().includes(search.toLowerCase()));
  const set=(k:string,v:any)=>setForm((f:any)=>({...f,[k]:v}));
