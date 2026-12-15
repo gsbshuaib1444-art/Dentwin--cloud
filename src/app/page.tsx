@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { useRouter } from 'next/navigation';
 import { Patient, Poster, photoSlots } from '../components/Poster';
 
 
@@ -9,7 +8,6 @@ const blank = () => ({study_id:'',age:'',nickname:'',dentition:'Mixed',visit_dat
 
 
 export default function Home() {
- const router=useRouter();
  const [session,setSession]=useState<any>(null),[email,setEmail]=useState(''),[password,setPassword]=useState('');
  const [mode,setMode]=useState<'login'|'signup'>('login'),[patients,setPatients]=useState<Patient[]>([]);
  const [selected,setSelected]=useState<Patient|null>(null),[form,setForm]=useState<any>(blank()),[search,setSearch]=useState('');
@@ -54,7 +52,7 @@ export default function Home() {
   if(selected){for(const [slot,path] of Object.entries(selected.photos||{})){if(!imagePreviews[slot]){const url=await signed(path);if(url)imagePreviews[slot]=url}}}
   const snapshot={patient:{...blank(),...form,id:selected?.id||'preview',photos} as Patient,previews:imagePreviews};
   sessionStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
-  router.push('/preview');
+  window.open('/preview','_blank');
  }
  const filtered=patients.filter(p=>p.study_id.toLowerCase().includes(search.toLowerCase())||(p.age||'').toLowerCase().includes(search.toLowerCase()));
  const set=(k:string,v:any)=>setForm((f:any)=>({...f,[k]:v}));
