@@ -590,4 +590,4 @@ button:active:not(:disabled){transform:scale(.98)}
 .preview-toolbar h2{font-size:18px;margin:0;color:#4e4775}
 @media(max-width:980px){.data-columns{grid-template-columns:1fr}}
 @media(max-width:560px){.editor-actions{grid-template-columns:1fr}.preview-toolbar{flex-wrap:wrap}}
-@media print{.preview-page{max-width:none;margin:0;padding:0}.preview-toolbar{display:none!important}}
+@media print{@page{size:auto;margin:8mm}html,body{background:#fff!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.preview-page{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}.preview-toolbar,.preview-save-message,.no-print{display:none!important}.preview-page .posterhead,.preview-page .posterbody{break-inside:auto;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.preview-page img{max-width:100%!important;break-inside:avoid}.preview-page .poster-info-card,.preview-page figure,.preview-page .poster-treatment-list li{break-inside:avoid;page-break-inside:avoid}}
