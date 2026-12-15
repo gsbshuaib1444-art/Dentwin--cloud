@@ -79,6 +79,45 @@ export default function Home() {
    const paths=Object.values(p.photos||{}).filter(Boolean);if(paths.length)await supabase.storage.from('patient-photos').remove(paths);
    const {error}=await supabase.from('patients').delete().eq('id',p.id);if(error)setMessage(error.message);else{setMessage('Patient deleted.');setSelected(null);setForm(blank());await loadPatients()}}
  async function signed(path:string){if(!supabase)return '';const {data}=await supabase.storage.from('patient-photos').createSignedUrl(path,3600);return data?.signedUrl||''}
+ async function sharePosterPdf(){
+  const poster=document.querySelector('.poster-share-document') as HTMLElement|null;
+  if(!poster||!previewSnapshot){setMessage('The final poster is not ready to share.');return}
+  setBusy(true);setMessage('Preparing the poster PDF…');
+  try{
+   const [{default:html2canvas},{jsPDF}]=await Promise.all([import('html2canvas'),import('jspdf')]);
+   const images=Array.from(poster.querySelectorAll('img'));
+   await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise<void>(resolve=>{img.addEventListener('load',()=>resolve(),{once:true});img.addEventListener('error',()=>resolve(),{once:true})})));
+   const canvas=await html2canvas(poster,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false});
+   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+   const margin=8,pageWidth=210,pageHeight=297,contentWidth=pageWidth-margin*2,contentHeight=pageHeight-margin*2;
+   const sliceHeight=Math.floor(canvas.width*(contentHeight/contentWidth));
+   let y=0,pageIndex=0;
+   while(y<canvas.height){
+    const height=Math.min(sliceHeight,canvas.height-y);
+    const slice=document.createElement('canvas');slice.width=canvas.width;slice.height=height;
+    const context=slice.getContext('2d');if(!context)throw new Error('Could not prepare the PDF page.');
+    context.fillStyle='#ffffff';context.fillRect(0,0,slice.width,slice.height);
+    context.drawImage(canvas,0,y,canvas.width,height,0,0,canvas.width,height);
+    if(pageIndex>0)pdf.addPage();
+    const renderedHeight=height*contentWidth/canvas.width;
+    pdf.addImage(slice.toDataURL('image/jpeg',0.94),'JPEG',margin,margin,contentWidth,renderedHeight,undefined,'FAST');
+    y+=height;pageIndex++;
+   }
+   const blob=pdf.output('blob');
+   const safeId=String(previewSnapshot.patient.study_id||'patient').replace(/[^a-zA-Z0-9_-]/g,'_');
+   const file=new File([blob],`DENTWIN-${safeId}-poster.pdf`,{type:'application/pdf'});
+   if(typeof navigator!=='undefined'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+    await navigator.share({files:[file],title:'DENTWIN Patient Poster',text:'Patient dental assessment poster'});
+    setMessage('Poster PDF shared successfully.');
+   }else{
+    const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+    setMessage('Poster PDF downloaded. You can now attach it to WhatsApp, email or your preferred sharing app.');
+   }
+  }catch(error){
+   if(error instanceof Error&&error.name==='AbortError'){setMessage('Sharing cancelled. Your poster is unchanged.')}
+   else{console.error('DENTWIN poster PDF share failed',error);setMessage('Could not create the poster PDF. Please try again or use Print → Save as PDF.')}
+  }finally{setBusy(false)}
+ }
  async function printPoster(){if(!selected)return;const imgs:Record<string,string>={};const paths={...(selected.photos||{}),iopa_photo:selected.photos?.iopa_photo||selected.iopa_photo||'',opg_photo:selected.photos?.opg_photo||selected.opg_photo||''};for(const [k,v] of Object.entries(paths))if(v)imgs[k]=await signed(v);setPreviews(imgs);setTimeout(()=>window.print(),500)}
  async function previewPoster(){
   const previewWindow=window.open('about:blank','_blank');
@@ -101,7 +140,7 @@ export default function Home() {
  function addTreatment(){if(!treatmentChoice)return;if(treatmentChoice==='Other'&&!String(form.treatment_other||'').trim())return setMessage('Please specify the other treatment.');const current:string[]=Array.isArray(form.treatment_plan)?form.treatment_plan:[];const label=treatmentChoice==='Other'?`Other (${String(form.treatment_other).trim()})`:treatmentChoice;if(current.some(x=>x.split(' – ')[0]===label)){setMessage('This treatment is already added.');return}set('treatment_plan',[...current,`${label} – Select tooth`]);setTreatmentChoice('');set('treatment_other','');}
  function changeTreatmentTooth(index:number,tooth:string){const next=[...(form.treatment_plan||[])];const name=String(next[index]).split(' – ')[0];next[index]=`${name} – ${tooth}`;set('treatment_plan',next)}
  function removeTreatment(index:number){set('treatment_plan',(form.treatment_plan||[]).filter((_:string,i:number)=>i!==index))}
- if(isPosterPreview)return <main className="preview-page"><div className="preview-toolbar no-print"><button className="light" onClick={()=>window.close()}>← Close preview</button><h2>Poster preview</h2><div className="preview-actions"><button type="button" onClick={printPosterPreview}>Print</button><button onClick={()=>{setMessage('Sending save request to DENTWIN…');if(typeof BroadcastChannel!=='undefined'){const channel=new BroadcastChannel('dentwin-poster-save');channel.postMessage({type:'DENTWIN_PREVIEW_SAVE'});channel.close();setMessage('Save request sent. Check the original DENTWIN tab for the cloud-save result.')}else if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'DENTWIN_PREVIEW_SAVE'},window.location.origin);setMessage('Saving patient data and poster…')}else{setMessage('This browser cannot connect the preview to the original DENTWIN tab. Return to the data-entry page and save there.')}}}>Save</button></div></div>{message&&<p className="preview-save-message no-print" role="status">{message}</p>}{previewSnapshot?<Poster patient={previewSnapshot.patient} previews={previewSnapshot.previews} onPrint={printPosterPreview}/>:<div className="empty"><h2>Poster preview unavailable</h2><p>Return to the data collection page and click Preview Poster again.</p></div>}</main>;
+ if(isPosterPreview)return <main className="preview-page"><div className="preview-toolbar no-print"><button className="light" onClick={()=>window.close()}>← Close preview</button><h2>Poster preview</h2><div className="preview-actions"><button type="button" onClick={printPosterPreview}>Print</button><button type="button" disabled={busy} onClick={sharePosterPdf}>{busy?'Preparing PDF…':'Share PDF'}</button></div></div>{message&&<p className="preview-save-message no-print" role="status">{message}</p>}{previewSnapshot?<div className="poster-share-document"><Poster patient={previewSnapshot.patient} previews={previewSnapshot.previews} onPrint={printPosterPreview}/></div>:<div className="empty"><h2>Poster preview unavailable</h2><p>Return to the data collection page and click Preview Poster again.</p></div>}</main>;
  if(!configured)return <main className="center"><h1>🦷 DENTWIN setup needed</h1><p>Add your Supabase project URL and anon key to the Vercel environment variables.</p><p>See <b>DEPLOYMENT.md</b> in the project package.</p></main>;
  if(!session)return <main className="auth"><div className="auth-sparkle sparkle-one" aria-hidden="true">✦</div><div className="auth-sparkle sparkle-two" aria-hidden="true">✧</div><div className="auth-sparkle sparkle-three" aria-hidden="true">✦</div><div className="authcard"><div className="mascot-stage" aria-hidden="true"><span className="mascot-tooth">🦷</span><span className="mascot-bear">🐻</span><span className="mascot-rabbit">🐰</span><span className="mascot-star">⭐</span></div><div className="welcome-chip">🌈 A happy place for healthy smiles</div><h1>DENTWIN</h1><p className="auth-tagline">A Pretreatment Assessment Model</p><p className="auth-welcome">My Bright Smile</p><p className="auth-welcome">{mode==='login'?'Welcome back, smile champion!':'Let’s create your DENTWIN account!'}</p><div className="auth-form"><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="auth-submit" disabled={busy} onClick={auth}>{busy?'Please wait…':mode==='login'?'Let’s go! ✨':'Create account'}</button><p className="switch" onClick={()=>setMode(mode==='login'?'signup':'login')}>{mode==='login'?'Need an account? Create one':'Already registered? Sign in'}</p>{message&&<p className="message">{message}</p>}</div><div className="auth-footer">🪥 Brush • 🦷 Smile • 🌟 Shine bright!</div></div></main>;
  return <main>
