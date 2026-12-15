@@ -29,11 +29,10 @@ const photoSlots = [{key:'front',label:'Frontal'},{key:'right_molar',label:'Righ
 const radiographSlots = [{key:'iopa_photo',label:'IOPA radiograph'},{key:'opg_photo',label:'OPG radiograph'}];
 
 function printPosterPreview(){
- // Invoke the browser's native print dialog directly from the click gesture.
- // This preserves the standard printer options (copies, colour, duplex, etc.)
- // and lets the existing @media print rules isolate the poster.
- window.focus();
- window.print();
+ // Open the same-origin print view in a fresh tab. That view invokes the
+ // browser's native print dialogue after the poster and its images render.
+ const printWindow=window.open('/?posterPreview=1&autoPrint=1','_blank');
+ if(!printWindow)setMessage('Please allow pop-ups for DENTWIN to open the print dialogue.');
 }
 export default function Home() {
  const [session,setSession]=useState<any>(null),[email,setEmail]=useState(''),[password,setPassword]=useState('');
@@ -44,12 +43,12 @@ export default function Home() {
  const [sweetInfoOpen,setSweetInfoOpen]=useState(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [treatmentChoice,setTreatmentChoice]=useState('');
- const [isPosterPreview,setIsPosterPreview]=useState(false),[previewSnapshot,setPreviewSnapshot]=useState<{patient:Patient;previews:Record<string,string>}|null>(null);
+ const [isPosterPreview,setIsPosterPreview]=useState(false),[autoPrintPreview,setAutoPrintPreview]=useState(false),[previewSnapshot,setPreviewSnapshot]=useState<{patient:Patient;previews:Record<string,string>}|null>(null);
  const configured=!!supabase;
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session)loadPatients()},[session]);
  useEffect(()=>{const handlePreviewSave=(event:MessageEvent)=>{if(event.origin!==window.location.origin||event.data?.type!=='DENTWIN_PREVIEW_SAVE')return;let snapshot:any=null;try{snapshot=JSON.parse(localStorage.getItem('dentwin-poster-preview')||'null')}catch{};void save(snapshot?.patient||undefined)};window.addEventListener('message',handlePreviewSave);let channel:BroadcastChannel|null=null;if(typeof BroadcastChannel!=='undefined'){channel=new BroadcastChannel('dentwin-poster-save');channel.onmessage=(event)=>{if(event.data?.type==='DENTWIN_PREVIEW_SAVE'){let snapshot:any=null;try{snapshot=JSON.parse(localStorage.getItem('dentwin-poster-preview')||'null')}catch{};void save(snapshot?.patient||undefined)}}}return()=>{window.removeEventListener('message',handlePreviewSave);channel?.close()}},[form,selected,uploads,session]);
- useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get('posterPreview')==='1'){setIsPosterPreview(true);try{const raw=localStorage.getItem('dentwin-poster-preview');if(raw)setPreviewSnapshot(JSON.parse(raw))}catch{}}},[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get('posterPreview')==='1'){setIsPosterPreview(true);setAutoPrintPreview(params.get('autoPrint')==='1');try{const raw=localStorage.getItem('dentwin-poster-preview');if(raw)setPreviewSnapshot(JSON.parse(raw))}catch{}}},[]);\n useEffect(()=>{if(!autoPrintPreview||!previewSnapshot)return;let cancelled=false;const runPrint=()=>{if(!cancelled){window.focus();window.print()}};const images=Array.from(document.querySelectorAll('.preview-page img'));Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise<void>(resolve=>{img.addEventListener('load',()=>resolve(),{once:true});img.addEventListener('error',()=>resolve(),{once:true})}))).then(()=>{if(!cancelled)setTimeout(runPrint,700)});const fallback=window.setTimeout(runPrint,3000);return()=>{cancelled=true;window.clearTimeout(fallback)}},[autoPrintPreview,previewSnapshot]);
  useEffect(()=>{const handleSaveResult=(event:MessageEvent)=>{if(event.origin!==window.location.origin||event.data?.type!=='DENTWIN_SAVE_COMPLETE')return;setMessage('Patient data and poster saved successfully to the cloud.')};window.addEventListener('message',handleSaveResult);return()=>window.removeEventListener('message',handleSaveResult)},[]);
  useEffect(()=>{if(!selected||!supabase)return;let alive=true;(async()=>{const out:Record<string,string>={};for(const [k,v] of Object.entries(selected.photos||{})){const {data}=await supabase.storage.from('patient-photos').createSignedUrl(v,3600);if(data?.signedUrl)out[k]=data.signedUrl;}if(alive)setPreviews(out)})();return()=>{alive=false}},[selected]);
  async function loadPatients(){if(!supabase)return;const {data,error}=await supabase.from('patients').select('*').order('created_at',{ascending:false});if(error){setMessage(error.message);return}setPatients((data||[]) as Patient[]);if(selected){const fresh=(data||[]).find((p:any)=>p.id===selected.id);if(fresh)setSelected(fresh)}}
