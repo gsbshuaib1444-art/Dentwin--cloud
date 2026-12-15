@@ -1,18 +1,15 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { useRouter } from 'next/navigation';
+import { Patient, Poster, photoSlots } from '../components/Poster';
 
-type Patient = {
-  id: string; study_id: string; age: string|null; nickname: string|null; dentition: string|null;
-  visit_date: string|null; dmft: number|null; DMFT: number|null; plaque: string|null; risk: string|null;
-  findings: string|null; explanation: string|null; brushing: string|null; fluoride: string|null; frankl_behavior?:string|null; pain_score?:number|null; pain_scale?:string|null; pain_face?:number|null; treatment_plan?:string[]|null; iopa_photo?:string|null; opg_photo?:string|null; radiographic_findings?:string|null; radiographic_interpretation?:string|null; explanation_tamil?:string|null;
-  sugar: string|null; supervision: string|null; action1: string|null; action2: string|null;
-  action3: string|null; recall: string|null; department: string|null; photos: Record<string,string>;
-};
+
 const blank = () => ({study_id:'',age:'',nickname:'',dentition:'Mixed',visit_date:new Date().toISOString().slice(0,10),dmft:'',DMFT:'',plaque:'Not recorded',risk:'Not assessed',findings:'',explanation:'',frankl_behavior:'Not assessed',pain_score:0,pain_scale:'Wong-Baker FACES',pain_face:0,treatment_plan:[],iopa_photo:'',opg_photo:'',radiographic_findings:'',radiographic_interpretation:'',explanation_tamil:'',brushing:'Not recorded',fluoride:'Not recorded',sugar:'Not recorded',supervision:'Not recorded',action1:'',action2:'',action3:'',recall:'',department:'Paedodontics'});
-const photoSlots = [{key:'front',label:'Front view'},{key:'upper',label:'Upper teeth'},{key:'lower',label:'Lower teeth'},{key:'closeup',label:'Finding close-up'},{key:'iopa_photo',label:'IOPA'},{key:'opg_photo',label:'OPG'}];
+
 
 export default function Home() {
+ const router=useRouter();
  const [session,setSession]=useState<any>(null),[email,setEmail]=useState(''),[password,setPassword]=useState('');
  const [mode,setMode]=useState<'login'|'signup'>('login'),[patients,setPatients]=useState<Patient[]>([]);
  const [selected,setSelected]=useState<Patient|null>(null),[form,setForm]=useState<any>(blank()),[search,setSearch]=useState('');
@@ -50,6 +47,15 @@ export default function Home() {
    const {error}=await supabase.from('patients').delete().eq('id',p.id);if(error)setMessage(error.message);else{setMessage('Patient deleted.');setSelected(null);setForm(blank());await loadPatients()}}
  async function signed(path:string){if(!supabase)return '';const {data}=await supabase.storage.from('patient-photos').createSignedUrl(path,3600);return data?.signedUrl||''}
  async function printPoster(){if(!selected)return;const imgs:Record<string,string>={};for(const [k,v] of Object.entries(selected.photos||{}))imgs[k]=await signed(v);setPreviews(imgs);setTimeout(()=>window.print(),500)}
+ async function previewPoster(){
+  const photos:Record<string,string>={...(selected?.photos||{})};
+  const imagePreviews:Record<string,string>={...previews};
+  for(const [slot,file] of Object.entries(uploads)){if(file){photos[slot]='preview-'+slot;imagePreviews[slot]=URL.createObjectURL(file)}}
+  if(selected){for(const [slot,path] of Object.entries(selected.photos||{})){if(!imagePreviews[slot]){const url=await signed(path);if(url)imagePreviews[slot]=url}}}
+  const snapshot={patient:{...blank(),...form,id:selected?.id||'preview',photos} as Patient,previews:imagePreviews};
+  sessionStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
+  router.push('/preview');
+ }
  const filtered=patients.filter(p=>p.study_id.toLowerCase().includes(search.toLowerCase())||(p.age||'').toLowerCase().includes(search.toLowerCase()));
  const set=(k:string,v:any)=>setForm((f:any)=>({...f,[k]:v}));
  const treatmentOptions=['Oral prophylaxis','Fluoride varnish application','Pit and fissure sealant','Preventive resin restoration','GIC restoration','Composite restoration','Atraumatic restorative treatment (ART)','Pulpotomy','Pulpectomy','Stainless steel crown (SSC)','Extraction','Space maintainer','Habit counselling','Dietary counselling','Preventive advice','Review / recall','Referral','Other'];
@@ -61,7 +67,7 @@ export default function Home() {
  if(!session)return <main className="auth"><div className="authcard"><div className="mascot">🦷🐻</div><h1>DENTWIN</h1><p>My Bright Smile · Secure sign in</p><label>Email</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/><label>Password</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/><button disabled={busy} onClick={auth}>{busy?'Please wait…':mode==='login'?'Sign in':'Create account'}</button><p className="switch" onClick={()=>setMode(mode==='login'?'signup':'login')}>{mode==='login'?'Need an account? Create one':'Already registered? Sign in'}</p>{message&&<p className="message">{message}</p>}</div></main>;
  return <main>
  <header className="apphead"><div><div className="logo">🦷</div><h1>DENTWIN</h1><p>My Bright Smile · Paediatric patient education</p></div><div className="headright"><span>{patients.length} / 30 shared profiles</span><button className="light" onClick={logout}>Sign out</button></div></header>
- <div className="columns">
+ <div className="columns data-columns">
  <aside className="sidebar no-print">
   <div className="bar"><h2>Patient records</h2><button onClick={startNew}>＋ New</button></div>
   <input placeholder="Search study ID…" value={search} onChange={e=>setSearch(e.target.value)}/>
@@ -82,23 +88,11 @@ export default function Home() {
   </div>
   <h3 className="subhead">🩻 Radiographs</h3><div className="uploadgrid">{['iopa_photo','opg_photo'].map(k=><label className="upload" key={k}>{k.toUpperCase()}<input type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f&&f.size<=5*1024*1024)setUploads(u=>({...u,[k]:f}));else if(f)setMessage('Choose image under 5 MB')}}/><small>{uploads[k]?.name||'Choose image'}</small></label>)}</div>
   <h3 className="subhead">📷 Intraoral photographs</h3><div className="uploadgrid">{photoSlots.map(s=><label className="upload" key={s.key}>{s.label}<input type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0]||null;if(f&&f.size>5*1024*1024){setMessage('Choose images under 5 MB.');return}setUploads(u=>({...u,[s.key]:f}))}}/><small>{uploads[s.key]?.name|| (selected?.photos?.[s.key]?'Photo already saved':'Choose photo')}</small></label>)}</div>
-  <button className="save" disabled={busy} onClick={save}>{busy?'Saving…':'Save patient to cloud'}</button>{message&&<p className="message">{message}</p>}
+  <div className="editor-actions"><button className="preview-action" type="button" onClick={previewPoster}>Preview Poster</button><button className="save" disabled={busy} onClick={save}>{busy?'Saving…':'Save patient to cloud'}</button></div>{message&&<p className="message">{message}</p>}
  </section>
- <section className="poster" id="poster">
-  {!selected?<div className="empty"><div>🐻 🦷 🐰</div><h2>Choose a patient to view their education poster</h2><p>Save a new patient or select an existing record.</p></div>:<Poster patient={selected} previews={previews} onPrint={printPoster}/>}
- </section></div>
+</div>
  </main>;
  function field(label:string,key:string,type='text',placeholder=''){return <label>{label}<input type={type} value={form[key]??''} placeholder={placeholder} onChange={e=>set(key,e.target.value)}/></label>}
  function selectField(label:string,key:string,opts:string[]){return <label>{label}<select value={form[key]??opts[0]} onChange={e=>set(key,e.target.value)}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>}
  function textArea(label:string,key:string,placeholder:string){return <label className="full">{label}<textarea value={form[key]??''} placeholder={placeholder} onChange={e=>set(key,e.target.value)}/></label>}
-}
-function Poster({patient:p,previews,onPrint}:{patient:Patient,previews:Record<string,string>,onPrint:()=>void}){
- const photos=photoSlots.filter(s=>p.photos?.[s.key]);
- return <><div className="posterhead"><div><h2>My Bright Smile{p.nickname?' · '+p.nickname:''}!</h2><p>A special smile report just for you</p></div><span className="cartoon">🦷🐻</span></div><div className="posterbody">
- <div className="stats"><div><small>MY AGE</small><b>{p.age||'—'}</b></div><div><small>MY TEETH</small><b>{p.dentition||'—'}</b></div><div><small>MY DENTAL CHECK</small><b>d {p.dmft??'—'} / D {p.DMFT??'—'}</b></div><div><small>MY SMILE RISK</small><b>{p.risk||'—'}</b></div></div>
- <div className="postergrid"><article><h3>🔎 What did we find?</h3><p>{p.findings||'No findings entered.'}</p><p>{p.explanation||'Your dentist will explain what was found and what it means for your teeth.'}</p></article><article><h3>🌈 My smile habits</h3><ul><li>🪥 Brushing: {p.brushing||'Not recorded'}</li><li>✨ Fluoride toothpaste: {p.fluoride||'Not recorded'}</li><li>🍬 Sugary snacks: {p.sugar||'Not recorded'}</li><li>👨‍👩‍👧 Parent help: {p.supervision||'Not recorded'}</li></ul></article></div>
- <article className="photoarticle"><h3>📸 Let's look at my teeth!</h3><div className="photogrid">{photos.length?photos.map(s=><figure key={s.key}>{previews[s.key]?<img src={previews[s.key]} alt={s.label}/>:<div className="photoplace">Photo saved in cloud<br/>Print dashboard to load it</div>}<figcaption>{s.label}</figcaption></figure>):<p>No photographs uploaded.</p>}</div></article>
- <article className="actionarticle"><h3>🦸 My super smile action plan</h3><div className="actiongrid">{[p.action1,p.action2,p.action3].filter(Boolean).map((a,i)=><div key={i}><b>{['1️⃣ First step','2️⃣ Next step','3️⃣ Super step'][i]}</b>{a}</div>)}</div><p className="remember">🐰 Remember: Brush in the morning and before bed, choose water often, and visit your dentist as advised!</p></article>
- <footer>Study ID: {p.study_id} · Department: {p.department||'Paedodontics'} · Visit: {p.visit_date||'—'} · Recall: {p.recall||'As advised'}</footer>
- <button className="no-print printbtn" onClick={onPrint}>Print / Save this child's poster as PDF</button></div></>;
 }
