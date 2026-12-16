@@ -178,7 +178,7 @@ export default function Home() {
   
   </div>
   
-  <div className="editor-actions" style={{width:'100%',gridColumn:'1 / -1'}}><button className="preview-action" style={{width:'100%',display:'block',minHeight:'52px'}} type="button" disabled={busy} onClick={previewPoster}>{busy?'Saving & preparing poster…':'Preview Poster'}</button></div>{message&&<p className="message">{message}</p>}
+  <div className="editor-actions" style={{width:'100%',minWidth:0,display:'flex',flex:'0 0 100%',alignSelf:'stretch'}}><button className="preview-action" style={{width:'100%',maxWidth:'none',flex:'1 1 100%',display:'block',boxSizing:'border-box',minHeight:'52px'}} type="button" disabled={busy} onClick={previewPoster}>{busy?'Saving & preparing poster…':'Preview Poster'}</button></div>{message&&<p className="message">{message}</p>}
  </section>
 </div>
  </main>;
