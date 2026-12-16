@@ -64,6 +64,8 @@ export default function Home() {
  async function save(sourceForm:any=form){
   if(!supabase||!sourceForm.study_id?.trim()){setMessage('Study ID is required.');return null;}
   if(!sourceForm.nickname?.trim()){setMessage('Patient name is required.');return null;}
+  if(!sourceForm.parent_guardian_name?.trim()){setMessage('Parent / Guardian Name is required.');return null;}
+  if(!sourceForm.parent_guardian_relationship?.trim()){setMessage('Relationship to Child is required.');return null;}
   setBusy(true);setMessage('');
   const photos={...(selected?.photos||sourceForm.photos||{})};
   for(const [slot,file] of Object.entries(uploads)){if(!file)continue;
