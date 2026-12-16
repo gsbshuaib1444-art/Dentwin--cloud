@@ -178,6 +178,257 @@ export default function Home() {
  function textArea(label:string,key:string,placeholder:string){return <label className="full">{label}<textarea value={form[key]??''} placeholder={placeholder} onChange={e=>set(key,e.target.value)}/></label>}
  function multiSelectField(label:string,key:string,opts:string[]){const values:string[]=Array.isArray(form[key])?form[key]:[];return <fieldset className="full multi-select-field"><legend>{label} <small>(select all that apply)</small></legend><div className="multi-select-options">{opts.map(o=><label key={o}><input type="checkbox" checked={values.includes(o)} onChange={e=>set(key,e.target.checked?[...values,o]:values.filter(v=>v!==o))}/><span>{o}</span></label>)}</div></fieldset>}
 }
+type PostOpCopy = { title: string; en: string[]; ta: string[]; medication?: { en: string[]; ta: string[] } };
+const postOpInstructions: Record<string,PostOpCopy> = {
+'Oral prophylaxis': {title:'Oral prophylaxis',en:[
+'Brush twice daily with fluoride toothpaste and clean the teeth and gum line gently.',
+'The gums may feel mildly tender or bleed slightly after cleaning. Avoid vigorous brushing.',
+'Normal food and drinks may be continued. Limit sugary foods and drinks.',
+'Contact the dentist if significant pain, swelling or persistent bleeding occurs.',
+'Continue daily oral care and attend the recommended dental reviews.'
+],ta:[
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கி, பற்கள் மற்றும் ஈறு ஓரங்களை மென்மையாகச் சுத்தம் செய்யவும்.',
+'சுத்தம் செய்த பிறகு ஈறுகளில் லேசான வலி அல்லது சிறிதளவு இரத்தக்கசிவு இருக்கலாம். பலமாகத் தேய்ப்பதைத் தவிர்க்கவும்.',
+'வழக்கமான உணவு மற்றும் பானங்களைத் தொடரலாம். சர்க்கரை அதிகமுள்ள உணவுகள் மற்றும் பானங்களைக் குறைக்கவும்.',
+'அதிக வலி, வீக்கம் அல்லது தொடர்ந்து இரத்தக்கசிவு ஏற்பட்டால் பல் மருத்துவரை அணுகவும்.',
+'தினசரி வாய்ச் சுகாதாரத்தைத் தொடர்ந்து பின்பற்றி, பரிந்துரைக்கப்பட்ட பரிசோதனைகளுக்கு வரவும்.'
+]},
+'Fluoride varnish application': {title:'Fluoride varnish application',en:[
+'Avoid food and drinks for at least 30 minutes after application.',
+'Follow the product-specific advice given by the dentist. Avoid hard, crunchy or sticky foods for the advised period.',
+'Follow the dentist’s instructions about brushing; commonly, brushing is resumed the following morning.',
+'A temporary yellowish or dull coating on the teeth may be seen.',
+'Contact the dentist if unusual swelling, itching or signs of an allergic reaction occur.',
+'Continue brushing twice daily with fluoride toothpaste and attend recommended reviews.'
+],ta:[
+'வார்னிஷ் பூசிய பிறகு குறைந்தது 30 நிமிடங்களுக்கு உணவு மற்றும் பானங்களைத் தவிர்க்கவும்.',
+'பயன்படுத்திய பொருளுக்கேற்ற பல் மருத்துவரின் அறிவுரையைப் பின்பற்றவும். அறிவுறுத்தப்பட்ட காலத்திற்கு கடினமான, மொறுமொறுப்பான மற்றும் ஒட்டும் உணவுகளைத் தவிர்க்கவும்.',
+'பல் துலக்குவது குறித்து பல் மருத்துவர் கூறிய வழிமுறைகளைப் பின்பற்றவும். பொதுவாக மறுநாள் காலை பல் துலக்கலாம்.',
+'பற்களில் தற்காலிகமாக மஞ்சள் நிறம் அல்லது மங்கலான படலம் போன்ற தோற்றம் காணப்படலாம்.',
+'அசாதாரண வீக்கம், அரிப்பு அல்லது ஒவ்வாமை அறிகுறிகள் ஏற்பட்டால் பல் மருத்துவரை அணுகவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கி, பரிந்துரைக்கப்பட்ட பரிசோதனைகளுக்கு வரவும்.'
+]},
+'Pit and fissure sealant': {title:'Pit and fissure sealant',en:[
+'Normal eating and drinking may be resumed after the dentist confirms that the sealant has set.',
+'Avoid biting ice, hard candies or very hard foods.',
+'Brush twice daily with fluoride toothpaste.',
+'A slight difference in the bite may be noticed initially.',
+'Contact the dentist if the bite feels high or if the sealant chips, loosens or comes off.',
+'Attend reviews to check that the sealant remains intact.'
+],ta:[
+'சீலண்ட் சரியாகப் பதிந்துவிட்டதாக பல் மருத்துவர் உறுதிப்படுத்திய பிறகு வழக்கமான உணவை உட்கொள்ளலாம்.',
+'ஐஸ் கட்டிகள், கடினமான மிட்டாய்கள் மற்றும் மிகவும் கடினமான உணவுகளைக் கடிப்பதைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கவும்.',
+'ஆரம்பத்தில் கடிக்கும் போது சிறிய வேறுபாடு உணரப்படலாம்.',
+'கடிக்கும் போது பல் உயரமாக இருப்பது போன்ற உணர்வு ஏற்பட்டாலோ, சீலண்ட் உடைந்தாலோ, தளர்ந்தாலோ அல்லது கழன்றாலோ பல் மருத்துவரை அணுகவும்.',
+'சீலண்ட் சரியாக உள்ளதா என்பதைப் பரிசோதிக்க தொடர்ந்து வரவும்.'
+]},
+'Preventive resin restoration': {title:'Preventive resin restoration',en:[
+'If LA was given, avoid eating until normal feeling has returned.',
+'Avoid hard, crunchy and sticky foods for the first 24 hours.',
+'Brush gently twice daily with fluoride toothpaste.',
+'Mild tooth sensitivity or gum tenderness may occur temporarily.',
+'Contact the dentist if pain or sensitivity persists, the bite feels high, or the restoration is damaged.',
+'Attend the recommended review.'
+],ta:[
+'எல்.ஏ. கொடுக்கப்பட்டிருந்தால், இயல்பான உணர்வு திரும்பும் வரை உணவு உட்கொள்வதைத் தவிர்க்கவும்.',
+'முதல் 24 மணி நேரத்திற்கு கடினமான, மொறுமொறுப்பான மற்றும் ஒட்டும் உணவுகளைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை மென்மையாகப் பல் துலக்கவும்.',
+'தற்காலிகமாக பல்லில் கூச்சம் அல்லது ஈறுகளில் லேசான வலி இருக்கலாம்.',
+'வலி அல்லது கூச்சம் தொடர்ந்து இருந்தாலோ, கடிக்கும் போது உயர்ந்த உணர்வு ஏற்பட்டாலோ அல்லது பூரணம் சேதமடைந்தாலோ பல் மருத்துவரை அணுகவும்.',
+'பரிந்துரைக்கப்பட்ட மறுபரிசோதனைக்கு வரவும்.'
+]},
+'GIC restoration': {title:'GIC restoration',en:[
+'Avoid food and drinks for 30 minutes after the restoration.',
+'Give soft foods for the next 24–48 hours. Avoid hard, crunchy and sticky foods.',
+'Brush gently twice daily with fluoride toothpaste.',
+'Mild sensitivity or discomfort may occur while the restoration settles.',
+'Contact the dentist if pain persists, the bite feels uncomfortable, or the restoration chips or comes loose.',
+'Attend the recommended review.'
+],ta:[
+'பல் பூரணம் செய்த பிறகு 30 நிமிடங்களுக்கு உணவு மற்றும் பானங்களைத் தவிர்க்கவும்.',
+'அடுத்த 24–48 மணி நேரத்திற்கு மென்மையான உணவுகளை வழங்கவும். கடினமான, மொறுமொறுப்பான மற்றும் ஒட்டும் உணவுகளைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை மென்மையாகப் பல் துலக்கவும்.',
+'பூரணம் நிலைபெறும் காலத்தில் லேசான கூச்சம் அல்லது அசௌகரியம் இருக்கலாம்.',
+'தொடர்ந்து வலி, கடிக்கும் போது அசௌகரியம் அல்லது பூரணம் உடைதல் அல்லது தளர்தல் ஏற்பட்டால் பல் மருத்துவரை அணுகவும்.',
+'பரிந்துரைக்கப்பட்ட மறுபரிசோதனைக்கு வரவும்.'
+]},
+'Composite restoration': {title:'Composite restoration',en:[
+'If LA was given, avoid eating until normal feeling has returned.',
+'Avoid hard, crunchy and sticky foods for the first 24 hours.',
+'Brush gently twice daily with fluoride toothpaste.',
+'Temporary sensitivity or mild gum tenderness may occur.',
+'Contact the dentist if pain or sensitivity persists, the bite feels high, or the restoration is damaged.',
+'Attend the recommended review.'
+],ta:[
+'எல்.ஏ. கொடுக்கப்பட்டிருந்தால், இயல்பான உணர்வு திரும்பும் வரை உணவு உட்கொள்வதைத் தவிர்க்கவும்.',
+'முதல் 24 மணி நேரத்திற்கு கடினமான, மொறுமொறுப்பான மற்றும் ஒட்டும் உணவுகளைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை மென்மையாகப் பல் துலக்கவும்.',
+'தற்காலிகமாக பல்லில் கூச்சம் அல்லது ஈறுகளில் லேசான வலி இருக்கலாம்.',
+'வலி அல்லது கூச்சம் தொடர்ந்து இருந்தாலோ, கடிக்கும் போது உயர்ந்த உணர்வு ஏற்பட்டாலோ அல்லது பூரணம் சேதமடைந்தாலோ பல் மருத்துவரை அணுகவும்.',
+'பரிந்துரைக்கப்பட்ட மறுபரிசோதனைக்கு வரவும்.'
+]},
+'Atraumatic restorative treatment (ART)': {title:'Atraumatic restorative treatment (ART)',en:[
+'Avoid food and drinks for 30 minutes after the restoration.',
+'Give soft foods for the next 24–48 hours. Avoid hard, crunchy and sticky foods.',
+'Brush gently twice daily with fluoride toothpaste.',
+'Mild sensitivity or discomfort may occur while the restoration settles.',
+'Contact the dentist if pain persists, the bite feels uncomfortable, or the restoration chips or comes loose.',
+'Attend the recommended review.'
+],ta:[
+'பல் பூரணம் செய்த பிறகு 30 நிமிடங்களுக்கு உணவு மற்றும் பானங்களைத் தவிர்க்கவும்.',
+'அடுத்த 24–48 மணி நேரத்திற்கு மென்மையான உணவுகளை வழங்கவும். கடினமான, மொறுமொறுப்பான மற்றும் ஒட்டும் உணவுகளைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை மென்மையாகப் பல் துலக்கவும்.',
+'பூரணம் நிலைபெறும் காலத்தில் லேசான கூச்சம் அல்லது அசௌகரியம் இருக்கலாம்.',
+'தொடர்ந்து வலி, கடிக்கும் போது அசௌகரியம் அல்லது பூரணம் உடைதல் அல்லது தளர்தல் ஏற்பட்டால் பல் மருத்துவரை அணுகவும்.',
+'பரிந்துரைக்கப்பட்ட மறுபரிசோதனைக்கு வரவும்.'
+]},
+'Pulpotomy': {title:'Pulpotomy',en:[
+'If LA was given, avoid solid foods until normal feeling has returned. Offer soft foods initially.',
+'Brush gently twice daily with fluoride toothpaste.',
+'Mild discomfort may occur after treatment.',
+'Contact the dentist if pain persists or worsens, or if gum/facial swelling, a gum boil, pus or fever develops.',
+'Complete the recommended final restoration and attend clinical and radiographic follow-up visits.'
+],ta:[
+'எல்.ஏ. கொடுக்கப்பட்டிருந்தால், இயல்பான உணர்வு திரும்பும் வரை திட உணவுகளைத் தவிர்க்கவும். ஆரம்பத்தில் மென்மையான உணவுகளை வழங்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை மென்மையாகப் பல் துலக்கவும்.',
+'சிகிச்சைக்குப் பிறகு லேசான அசௌகரியம் இருக்கலாம்.',
+'வலி தொடர்ந்து இருந்தாலோ அல்லது அதிகரித்தாலோ, ஈறு அல்லது முக வீக்கம், ஈறில் சிறிய கட்டி, சீழ் அல்லது காய்ச்சல் ஏற்பட்டாலோ பல் மருத்துவரை அணுகவும்.',
+'பரிந்துரைக்கப்பட்ட இறுதி பல் சீரமைப்பை முடித்து, மருத்துவ மற்றும் எக்ஸ்-ரே தொடர் பரிசோதனைகளுக்கு வரவும்.'
+],medication:{en:[
+'Give only medicines prescribed by the dentist. Follow the prescribed dose, timing and duration. Contact the dentist if an unusual reaction occurs.'
+],ta:[
+'பல் மருத்துவர் பரிந்துரைத்த மருந்துகளை மட்டுமே வழங்கவும். பரிந்துரைக்கப்பட்ட அளவு, நேரம் மற்றும் கால அளவைப் பின்பற்றவும். அசாதாரண எதிர்வினை ஏற்பட்டால் பல் மருத்துவரைத் தொடர்புகொள்ளவும்.'
+]}},
+'Pulpectomy': {title:'Pulpectomy',en:[
+'If LA was given, avoid eating until normal feeling has returned. Offer soft foods initially.',
+'Avoid hard, crunchy and sticky foods, especially on the treated side.',
+'Brush twice daily with fluoride toothpaste and clean gently around the treated tooth.',
+'Mild tenderness may occur for a short time and should gradually improve. Use medicines only as prescribed.',
+'Contact the dentist if pain persists or worsens, or if gum/facial swelling, a gum boil, pus or fever develops.',
+'A stainless steel crown is important and strongly recommended for most pulpectomised primary molars to protect the treated tooth and provide a durable seal.',
+'An early review is generally arranged after 1 week to 10 days, as advised by the dentist. Further clinical and radiographic follow-ups are essential even if the child feels comfortable.'
+],ta:[
+'எல்.ஏ. கொடுக்கப்பட்டிருந்தால், இயல்பான உணர்வு திரும்பும் வரை உணவு உட்கொள்வதைத் தவிர்க்கவும். ஆரம்பத்தில் மென்மையான உணவுகளை வழங்கவும்.',
+'குறிப்பாக சிகிச்சை செய்யப்பட்ட பக்கத்தில் கடினமான, மொறுமொறுப்பான மற்றும் ஒட்டும் உணவுகளைக் கடிப்பதைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கி, சிகிச்சை செய்யப்பட்ட பல்லைச் சுற்றியுள்ள பகுதியை மென்மையாகச் சுத்தம் செய்யவும்.',
+'சிறிது காலத்திற்கு லேசான வலி அல்லது அசௌகரியம் இருக்கலாம்; அது படிப்படியாகக் குறைய வேண்டும். பல் மருத்துவர் பரிந்துரைத்த மருந்துகளை மட்டுமே பயன்படுத்தவும்.',
+'வலி தொடர்ந்து இருந்தாலோ அல்லது அதிகரித்தாலோ, ஈறு அல்லது முக வீக்கம், ஈறில் சிறிய கட்டி, சீழ் அல்லது காய்ச்சல் ஏற்பட்டாலோ பல் மருத்துவரை அணுகவும்.',
+'சிகிச்சை செய்யப்பட்ட பெரும்பாலான பால் கடைவாய்ப் பற்களைப் பாதுகாக்கவும் நீடித்த சீலை வழங்கவும் ஸ்டெயின்லெஸ் ஸ்டீல் கிரவுன் (எஸ்.எஸ்.சி.) பொருத்துவது மிகவும் முக்கியமானது; இது வலுவாகப் பரிந்துரைக்கப்படுகிறது.',
+'பொதுவாக 1 வாரம் முதல் 10 நாட்களுக்குள், பல் மருத்துவர் அறிவுறுத்தும் நேரத்தில் ஆரம்ப மறுபரிசோதனைக்கு வரவும். குழந்தைக்கு அசௌகரியம் இல்லாவிட்டாலும் மருத்துவ மற்றும் எக்ஸ்-ரே தொடர் பரிசோதனைகள் அவசியம்.'
+],medication:{en:[
+'Give only medicines prescribed by the dentist. Follow the prescribed dose, timing and duration. Contact the dentist if an unusual reaction occurs.'
+],ta:[
+'பல் மருத்துவர் பரிந்துரைத்த மருந்துகளை மட்டுமே வழங்கவும். பரிந்துரைக்கப்பட்ட அளவு, நேரம் மற்றும் கால அளவைப் பின்பற்றவும். அசாதாரண எதிர்வினை ஏற்பட்டால் பல் மருத்துவரைத் தொடர்புகொள்ளவும்.'
+] }},
+'Stainless steel crown (SSC)': {title:'Stainless steel crown (SSC)',en:[
+'If LA was given, avoid chewing until normal feeling has returned. Offer soft foods initially.',
+'Avoid hard and sticky foods.',
+'Brush twice daily with fluoride toothpaste and clean around the crown.',
+'Mild gum tenderness or a slight change in the bite may occur initially.',
+'Contact the dentist if pain, swelling, a high bite, or a loose or displaced crown occurs.',
+'Attend the recommended reviews to check the crown.'
+],ta:[
+'எல்.ஏ. கொடுக்கப்பட்டிருந்தால், இயல்பான உணர்வு திரும்பும் வரை அந்தப் பக்கத்தில் மெல்லுவதைத் தவிர்க்கவும். ஆரம்பத்தில் மென்மையான உணவுகளை வழங்கவும்.',
+'கடினமான மற்றும் ஒட்டும் உணவுகளைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கி, கிரவுனைச் சுற்றியுள்ள பகுதியைச் சுத்தம் செய்யவும்.',
+'ஆரம்பத்தில் ஈறுகளில் லேசான வலி அல்லது கடிக்கும் போது சிறிய மாற்றம் உணரப்படலாம்.',
+'வலி, வீக்கம், கடிக்கும் போது உயர்ந்த உணர்வு அல்லது கிரவுன் தளர்தல் அல்லது இடம் மாறுதல் ஏற்பட்டால் பல் மருத்துவரை அணுகவும்.',
+'கிரவுனின் நிலையைப் பரிசோதிக்க பரிந்துரைக்கப்பட்ட மறுபரிசோதனைகளுக்கு வரவும்.'
+]},
+'Extraction': {title:'Extraction',en:[
+'If LA was given, do not eat until normal feeling has returned.',
+'Offer soft, cool foods for the first 24 hours. Avoid hot or hard foods and using a straw.',
+'For the first 24 hours, do not rinse forcefully, spit forcefully or disturb the extraction site. Avoid strenuous activity.',
+'A little blood-staining of saliva is expected. If bleeding occurs, bite firmly on the gauze provided for 10–20 minutes.',
+'Brush gently from the next day, avoiding the extraction site. Use a warm salt-water rinse only after 24 hours if advised by the dentist.',
+'Use medicines only as prescribed. Contact the dentist for persistent bleeding, worsening pain or swelling, fever or pus. Seek urgent care for spreading facial swelling or difficulty swallowing or breathing.'
+],ta:[
+'எல்.ஏ. கொடுக்கப்பட்டிருந்தால், இயல்பான உணர்வு திரும்பும் வரை உணவு உட்கொள்வதைத் தவிர்க்கவும்.',
+'முதல் 24 மணி நேரத்திற்கு மென்மையான, குளிர்ச்சியான உணவுகளை வழங்கவும். சூடான அல்லது கடினமான உணவுகளையும் ஸ்ட்ரா பயன்படுத்துவதையும் தவிர்க்கவும்.',
+'முதல் 24 மணி நேரத்திற்கு பலமாக வாயைக் கொப்பளிப்பது, துப்புவது அல்லது பல் அகற்றிய இடத்தைத் தொடுவது போன்றவற்றைத் தவிர்க்கவும். கடுமையான உடற்பயிற்சியையும் தவிர்க்கவும்.',
+'உமிழ்நீரில் சிறிதளவு இரத்தம் கலந்திருப்பது எதிர்பார்க்கக்கூடியது. இரத்தக்கசிவு ஏற்பட்டால், வழங்கப்பட்ட காஸை 10–20 நிமிடங்கள் உறுதியாகக் கடிக்கவும்.',
+'மறுநாள் முதல் பல் அகற்றிய இடத்தைத் தவிர்த்து மெதுவாகப் பல் துலக்கவும். பல் மருத்துவர் அறிவுறுத்தினால் மட்டுமே 24 மணி நேரத்திற்குப் பிறகு வெதுவெதுப்பான உப்பு நீரால் மெதுவாகக் கொப்பளிக்கவும்.',
+'பல் மருத்துவர் பரிந்துரைத்த மருந்துகளை மட்டுமே பயன்படுத்தவும். தொடர்ந்து இரத்தக்கசிவு, அதிகரிக்கும் வலி அல்லது வீக்கம், காய்ச்சல் அல்லது சீழ் ஏற்பட்டால் பல் மருத்துவரை அணுகவும். முக வீக்கம் வேகமாகப் பரவினாலோ அல்லது விழுங்க அல்லது சுவாசிக்க சிரமம் ஏற்பட்டாலோ உடனடியாக அவசர மருத்துவ உதவியைப் பெறவும்.'
+],medication:{en:[
+'Give only medicines prescribed by the dentist. Follow the prescribed dose, timing and duration. Contact the dentist if an unusual reaction occurs.'
+],ta:[
+'பல் மருத்துவர் பரிந்துரைத்த மருந்துகளை மட்டுமே வழங்கவும். பரிந்துரைக்கப்பட்ட அளவு, நேரம் மற்றும் கால அளவைப் பின்பற்றவும். அசாதாரண எதிர்வினை ஏற்பட்டால் பல் மருத்துவரைத் தொடர்புகொள்ளவும்.'
+]}},
+'Space maintainer': {title:'Space maintainer',en:[
+'Avoid hard, sticky and chewy foods. Do not pull or bite food with the appliance.',
+'Brush twice daily with fluoride toothpaste and clean carefully around the appliance.',
+'Mild discomfort may occur during the first few days.',
+'Contact the dentist if the appliance becomes loose, broken or displaced, or if pain develops. Do not try to adjust or remove it yourself.',
+'Attend reviews to monitor the appliance and the developing permanent teeth.'
+],ta:[
+'கடினமான, ஒட்டும் மற்றும் அதிகமாக மெல்ல வேண்டிய உணவுகளைத் தவிர்க்கவும். கருவியை வைத்து உணவை இழுத்துக் கடிக்க வேண்டாம்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கி, கருவியைச் சுற்றியுள்ள பகுதிகளை நன்றாகச் சுத்தம் செய்யவும்.',
+'முதல் சில நாட்களில் லேசான அசௌகரியம் இருக்கலாம்.',
+'கருவி தளர்ந்தாலோ, உடைந்தாலோ, இடம் மாறினாலோ அல்லது வலி ஏற்பட்டாலோ பல் மருத்துவரை அணுகவும். நீங்களாகவே கருவியைச் சரிசெய்யவோ அகற்றவோ வேண்டாம்.',
+'கருவியின் நிலை மற்றும் நிரந்தரப் பற்களின் வளர்ச்சியைக் கண்காணிக்க தொடர்ந்து பரிசோதனைக்கு வரவும்.'
+]},
+'Habit counselling': {title:'Habit counselling',en:[
+'Continue the habit-breaking methods recommended by the dentist.',
+'Encourage your child and praise positive changes. Avoid scolding or punishment.',
+'Keep the approach consistent at home and monitor progress.',
+'Attend follow-up counselling visits as advised.'
+],ta:[
+'பல் மருத்துவர் பரிந்துரைத்த பழக்க மாற்ற முறைகளைத் தொடர்ந்து பின்பற்றவும்.',
+'குழந்தையை ஊக்கப்படுத்தி, நல்ல மாற்றங்களுக்கு பாராட்டு வழங்கவும். திட்டுவதையோ தண்டிப்பதையோ தவிர்க்கவும்.',
+'வீட்டில் அனைவரும் ஒரே அணுகுமுறையைப் பின்பற்றி, முன்னேற்றத்தைக் கவனிக்கவும்.',
+'பல் மருத்துவர் அறிவுறுத்தும் தொடர் ஆலோசனைப் பரிசோதனைகளுக்கு வரவும்.'
+]},
+'Dietary counselling': {title:'Dietary counselling',en:[
+'Limit sugary foods and drinks and avoid frequent snacking.',
+'Encourage balanced meals, healthy food choices and drinking water.',
+'Keep regular meal times and avoid sugary foods or drinks before bedtime.',
+'Brush twice daily with fluoride toothpaste and attend recommended reviews.'
+],ta:[
+'சர்க்கரை அதிகமுள்ள உணவுகள் மற்றும் பானங்களைக் குறைத்து, அடிக்கடி சிற்றுண்டி உண்பதைத் தவிர்க்கவும்.',
+'சத்தான சமச்சீர் உணவுகளை வழங்கி, தண்ணீர் குடிக்கும் பழக்கத்தை ஊக்குவிக்கவும்.',
+'ஒழுங்கான உணவு நேரத்தைப் பின்பற்றி, இரவு உறங்குவதற்கு முன் சர்க்கரை உணவுகள் அல்லது பானங்களைத் தவிர்க்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கி, பரிந்துரைக்கப்பட்ட பரிசோதனைகளுக்கு வரவும்.'
+]},
+'Preventive advice': {title:'Preventive advice',en:[
+'Brush twice daily for 2 minutes with age-appropriate fluoride toothpaste. A parent should help or supervise.',
+'Limit sugary foods and drinks. Encourage a balanced diet and water.',
+'Use fluoride and clean between the teeth as advised by the dentist.',
+'Avoid chewing ice or hard objects.',
+'Attend regular dental reviews.'
+],ta:[
+'வயதுக்கேற்ற ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை, தலா 2 நிமிடங்கள் பல் துலக்கவும். பெற்றோர் உதவவும் அல்லது கண்காணிக்கவும்.',
+'சர்க்கரை அதிகமுள்ள உணவுகள் மற்றும் பானங்களைக் குறைக்கவும். சமச்சீர் உணவு மற்றும் தண்ணீர் குடிப்பதை ஊக்குவிக்கவும்.',
+'பல் மருத்துவர் அறிவுறுத்தியபடி ஃப்ளூரைடு பயன்படுத்தி, பற்களுக்கு இடையிலான பகுதிகளையும் சுத்தம் செய்யவும்.',
+'ஐஸ் கட்டிகள் அல்லது கடினமான பொருட்களைக் கடிப்பதைத் தவிர்க்கவும்.',
+'வழக்கமான பல் பரிசோதனைகளுக்கு வரவும்.'
+]},
+'Review / recall': {title:'Review / recall',en:[
+'Complete any pending treatment recommended by the dentist.',
+'Continue brushing twice daily with fluoride toothpaste and maintain healthy eating habits.',
+'Watch for tooth pain, gum swelling or other discomfort and inform the dentist if these occur.',
+'Attend the next review on the date advised by the dentist and continue recommended preventive care.'
+],ta:[
+'பல் மருத்துவர் பரிந்துரைத்துள்ள நிலுவையில் உள்ள சிகிச்சைகளை முழுமையாக முடிக்கவும்.',
+'ஃப்ளூரைடு பற்பசையைக் கொண்டு தினமும் இரண்டு முறை பல் துலக்கி, ஆரோக்கியமான உணவுப் பழக்கத்தைத் தொடரவும்.',
+'பல் வலி, ஈறு வீக்கம் அல்லது வேறு அசௌகரியம் ஏற்பட்டால் பல் மருத்துவரிடம் தெரிவிக்கவும்.',
+'பல் மருத்துவர் அறிவுறுத்திய தேதியில் மறுபரிசோதனைக்கு வந்து, பரிந்துரைக்கப்பட்ட தடுப்பு பராமரிப்பைத் தொடரவும்.'
+]},
+'Referral': {title:'Referral',en:[
+'Attend the specialist or healthcare professional recommended by the dentist.',
+'Bring the referral letter, radiographs and relevant reports.',
+'Follow the specialist’s treatment plan and advice.',
+'Continue good oral hygiene and report any pain, swelling or other concerns.',
+'Return to your dentist for follow-up after the referred consultation or treatment.'
+],ta:[
+'பல் மருத்துவர் பரிந்துரைத்த சிறப்பு மருத்துவர் அல்லது சுகாதார நிபுணரை அணுகவும்.',
+'பரிந்துரைச் சீட்டு, எக்ஸ்-ரே படங்கள் மற்றும் தொடர்புடைய அறிக்கைகளை எடுத்துச் செல்லவும்.',
+'சிறப்பு மருத்துவர் வழங்கும் சிகிச்சைத் திட்டம் மற்றும் அறிவுரைகளைப் பின்பற்றவும்.',
+'வாய்ச் சுகாதாரத்தைத் தொடர்ந்து பராமரித்து, வலி, வீக்கம் அல்லது வேறு பிரச்சினைகள் ஏற்பட்டால் தெரிவிக்கவும்.',
+'பரிந்துரைக்கப்பட்ட ஆலோசனை அல்லது சிகிச்சைக்குப் பிறகு உங்கள் பல் மருத்துவரை மீண்டும் சந்திக்கவும்.'
+]}
+};
+
 function Poster({patient:p,previews,onPrint}:{patient:Patient,previews:Record<string,string>,onPrint:()=>void}){
  const photos=photoSlots.filter(s=>p.photos?.[s.key]);
  const radiographs=[{key:'iopa_photo',label:'IOPA radiograph'},{key:'opg_photo',label:'OPG radiograph'}].filter(s=>!!(p.photos?.[s.key]||p[s.key as 'iopa_photo'|'opg_photo']));
@@ -268,6 +519,7 @@ function Poster({patient:p,previews,onPrint}:{patient:Patient,previews:Record<st
   {p.final_diagnosis&&<section className="poster-info-card pastel-lilac"><h3>🦷 Diagnosis</h3><p className="poster-diagnosis">{p.final_diagnosis}</p></section>}
   {((p.anesthesia_type||[]).length>0||p.anesthesia==='None')&&<section className="poster-info-card pastel-pink"><h3>💉 Anaesthesia</h3><div className="poster-habit-grid">{(p.anesthesia_type||[]).map((item,i)=><div key={i}>🦷 <span><small>{item.startsWith('Infiltration:')?'Infiltration':'Anaesthesia'}</small><b>{item.startsWith('Infiltration:')?item.slice(13):item}</b></span></div>)}</div>{p.anesthesia==='None'&&(p.anesthesia_type||[]).length===0&&<p>No anaesthesia recorded.</p>}</section>}
   {Array.isArray(p.treatment_plan)&&p.treatment_plan.length>0&&<section className="poster-info-card pastel-blue poster-treatment-card"><h3>🩺 Treatment plan</h3><ul className="poster-treatment-list">{p.treatment_plan.map((item,i)=><li key={i}><div className="poster-treatment-copy"><button type="button" className="poster-treatment-link" onClick={()=>{setEducationTreatment(item);setEducationScene(0);setEducationMode('child');setEducationLanguage('English')}}><span>{item}</span><span className="learn-pill">▶ Learn</span></button><p>{(parentTreatmentCopy[item.split(' – ')[0]]||parentTreatmentCopy.Other).en}</p><p className="ta-copy">{(parentTreatmentCopy[item.split(' – ')[0]]||parentTreatmentCopy.Other).ta}</p></div></li>)}</ul><p className="poster-learn-note">Tap “Learn” for a child-friendly step-by-step explanation.</p></section>}
+  {Array.isArray(p.treatment_plan)&&p.treatment_plan.length>0&&(()=>{const selectedPostOps=p.treatment_plan.map((item:string)=>postOpInstructions[item.split(' – ')[0]]).filter((item):item is PostOpCopy=>!!item);return selectedPostOps.length>0?<section className="poster-info-card pastel-peach post-op-instructions"><h3>Post-operative instructions</h3>{selectedPostOps.map((item,index)=><div className="post-op-treatment" key={item.title+'-'+index}><h4>{item.title}</h4><div className="post-op-language"><b>English</b><ul>{item.en.map((line,i)=><li key={'en-'+i}>{line}</li>)}</ul></div><div className="post-op-language ta-copy"><b>தமிழ்</b><ul>{item.ta.map((line,i)=><li key={'ta-'+i}>{line}</li>)}</ul></div>{item.medication&&<div className="post-op-medication"><b>Medication instructions</b><ul>{item.medication.en.map((line,i)=><li key={'men-'+i}>{line}</li>)}</ul><b>மருந்து வழிமுறைகள்</b><ul>{item.medication.ta.map((line,i)=><li key={'mta-'+i}>{line}</li>)}</ul></div>}</div>)}</section>:null})()}
   {(p.action1||p.action2||p.action3||p.recall)&&<section className="poster-info-card pastel-peach"><h3>⭐ Priority actions & recall</h3><ol className="compact-actions">{[p.action1,p.action2,p.action3].filter(Boolean).map((a,i)=><li key={i}>{a}</li>)}</ol>{p.recall&&<div className="recall-strip">📅 Next dental visit: <b>{p.recall}</b></div>}</section>}
   <footer className="compact-footer">DENTWIN · My Bright Smile {p.visit_date?' · '+p.visit_date:''}<br/><span>For guidance only. Please follow the treating dentist’s advice and attend the recommended review.</span></footer>
   </div>
