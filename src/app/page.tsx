@@ -493,7 +493,7 @@ function Poster({patient:p,previews,onPrint,consentStatus='not_obtained',onConse
  const anxietyFaces=['😃','🙂','😐','🙁','😭'];
  const anxietyLabels=['Relaxed','Slightly concerned','Moderately anxious','Anxious','Very anxious'];
  const anxietyIndex=Number(p.anxiety_score||0)-1;
- const deferredDays=medicationDuration==='3 days'?3:medicationDuration==='5 days'?5:medicationDuration==='Others'?(Number(otherMedicationDuration.match(/\\d+/)?.[0])||0):0;
+ const deferredDays=medicationDuration==='3 days'?3:medicationDuration==='5 days'?5:medicationDuration==='Others'?(Number(otherMedicationDuration.match(/\d+/)?.[0])||0):0;
  const deferredRecallDate=deferredDays>0&&p.visit_date?(()=>{const d=new Date(p.visit_date+'T12:00:00');d.setDate(d.getDate()+deferredDays);return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});})():'';
  const sweetData=p.sweet_score_data||{};
  const calculatedSweetScore=Number(p.sweet_score??(Number(sweetData.liquid?.frequency||0)*5+Number(sweetData.sticky_solid?.frequency||0)*10+Number(sweetData.slowly_dissolving?.frequency||0)*15));
