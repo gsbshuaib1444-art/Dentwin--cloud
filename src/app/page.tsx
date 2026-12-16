@@ -45,7 +45,7 @@ export default function Home() {
  const [treatmentChoice,setTreatmentChoice]=useState('');
  const [consentOpen,setConsentOpen]=useState(false),[consentLanguage,setConsentLanguage]=useState<'English'|'Tamil'|null>(null),[consentChecks,setConsentChecks]=useState<boolean[]>([false,false,false,false]),[consentStatus,setConsentStatus]=useState<'obtained'|'not_obtained'>('not_obtained'),[guardianName,setGuardianName]=useState(''),[guardianRelationship,setGuardianRelationship]=useState(''),[childAssent,setChildAssent]=useState('not_assessed');
  const signatureCanvas=useRef<HTMLCanvasElement|null>(null),signatureDrawing=useRef(false);
- const [isPosterPreview,setIsPosterPreview]=useState(false),[autoPrintPreview,setAutoPrintPreview]=useState(false),[previewSnapshot,setPreviewSnapshot]=useState<{patient:Patient;previews:Record<string,string>}|null>(null);
+ const [isPosterPreview,setIsPosterPreview]=useState(false),[autoPrintPreview,setAutoPrintPreview]=useState(false),[previewSnapshot,setPreviewSnapshot]=useState<{patient:Patient;previews:Record<string,string>;consentStatus?:'obtained'|'not_obtained'}|null>(null);
  const configured=!!supabase;
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session)loadPatients()},[session]);
