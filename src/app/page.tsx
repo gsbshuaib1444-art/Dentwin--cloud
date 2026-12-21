@@ -487,7 +487,7 @@ const consentRiskTamil:Record<string,string[]>={
 function Poster({patient:p,previews,onPrint,consentStatus='not_obtained',onConsent}:{patient:Patient,previews:Record<string,string>,onPrint:()=>void,consentStatus?:'obtained'|'declined'|'deferred'|'not_obtained',onConsent:()=>void}){
  const [recallInterval,setRecallInterval]=useState(p.recall||'1 week');
  const recallDate=(()=>{
-  const match=recallInterval.trim().match(/^(?:after\\s+)?(\\d+)\\s*(d|day|days|w|wk|wks|week|weeks|m|mo|mos|month|months|y|yr|yrs|year|years)$/i);
+  const match=recallInterval.trim().match(/^(?:after\s+)?(\d+)\s*(d|day|days|w|wk|wks|week|weeks|m|mo|mos|month|months|y|yr|yrs|year|years)$/i);
   if(!match||!p.visit_date)return '';
   const amount=Number(match[1]); if(!Number.isSafeInteger(amount)||amount<1||amount>3650)return '';
   const date=new Date(p.visit_date+'T12:00:00');
