@@ -487,14 +487,25 @@ const consentRiskTamil:Record<string,string[]>={
 function Poster({patient:p,previews,onPrint,consentStatus='not_obtained',onConsent}:{patient:Patient,previews:Record<string,string>,onPrint:()=>void,consentStatus?:'obtained'|'declined'|'deferred'|'not_obtained',onConsent:()=>void}){
  const [recallInterval,setRecallInterval]=useState(p.recall||'1 week');
  const recallDate=(()=>{
-  const match=recallInterval.trim().match(/^(\d+)\s*(d|day|days|w|wk|wks|week|weeks|m|mo|mos|month|months)$/i);
+  const match=recallInterval.trim().match(/^(?:after\\s+)?(\\d+)\\s*(d|day|days|w|wk|wks|week|weeks|m|mo|mos|month|months|y|yr|yrs|year|years)$/i);
   if(!match||!p.visit_date)return '';
-  const amount=Number(match[1]); if(amount<1||amount>365)return '';
+  const amount=Number(match[1]); if(!Number.isSafeInteger(amount)||amount<1||amount>3650)return '';
   const date=new Date(p.visit_date+'T12:00:00');
+  if(Number.isNaN(date.getTime()))return '';
   const unit=match[2].toLowerCase();
-  if(unit.startsWith('week'))date.setDate(date.getDate()+amount*7);
-  else if(unit.startsWith('month'))date.setMonth(date.getMonth()+amount);
-  else date.setDate(date.getDate()+amount);
+  if(['w','wk','wks','week','weeks'].includes(unit))date.setDate(date.getDate()+amount*7);
+  else if(['m','mo','mos','month','months'].includes(unit)){
+   const originalDay=date.getDate();
+   date.setDate(1);
+   date.setMonth(date.getMonth()+amount);
+   const lastDay=new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
+   date.setDate(Math.min(originalDay,lastDay));
+  }else if(['y','yr','yrs','year','years'].includes(unit)){
+   const originalMonth=date.getMonth(),originalDay=date.getDate();
+   date.setFullYear(date.getFullYear()+amount);
+   if(date.getMonth()!==originalMonth)date.setDate(0);
+   else date.setDate(originalDay);
+  }else date.setDate(date.getDate()+amount);
   return date.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
  })();
  const photos=photoSlots.filter(s=>p.photos?.[s.key]);
