@@ -11,6 +11,24 @@ type Patient = {
 };
 
 const POSTER_SNAPSHOT_KEY='dentwin-poster-preview';
+async function optimizePhotoForUpload(file:File,slot:string):Promise<File>{
+ if(!file.type.startsWith('image/')||typeof createImageBitmap==='undefined')return file;
+ try{
+  const bitmap=await createImageBitmap(file);
+  const maxEdge=slot==='iopa_photo'||slot==='opg_photo'?2400:1800;
+  const scale=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));
+  if(scale===1&&file.size<=1400*1024){bitmap.close();return file}
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const context=canvas.getContext('2d');if(!context){bitmap.close();return file}
+  context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',slot==='iopa_photo'||slot==='opg_photo'?0.9:0.84));
+  if(!blob||blob.size>=file.size)return file;
+  const base=file.name.replace(/\.[^.]+$/,'')||'photo';
+  return new File([blob],base+'.jpg',{type:'image/jpeg',lastModified:file.lastModified});
+ }catch(error){console.warn('Photo optimisation skipped',slot,error);return file}
+}
+
 async function writePosterSnapshot(snapshot:any):Promise<void>{
  const staged={...snapshot,previews:{...(snapshot.previews||{})}};
  await Promise.all(Object.entries(staged.previews).map(async([slot,value]:[string,any])=>{
@@ -82,7 +100,7 @@ export default function Home() {
   const photos={...(selected?.photos||sourceForm.photos||{})};
   const pendingUploads=Object.entries(uploads).filter((entry):entry is [string,File]=>!!entry[1]);
   const uploadResults=await Promise.all(pendingUploads.map(async([slot,file])=>{
-    const body=new FormData();body.append('file',file);body.append('studyId',String(sourceForm.study_id));body.append('slot',slot);
+    const optimizedFile=await optimizePhotoForUpload(file,slot);const body=new FormData();body.append('file',optimizedFile);body.append('studyId',String(sourceForm.study_id));body.append('slot',slot);
     try{
       const response=await fetch('/api/storage',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`},body});
       const result=await response.json().catch(()=>({}));
