@@ -32,7 +32,11 @@ async function optimizePhotoForUpload(file:File,slot:string):Promise<File>{
 async function writePosterSnapshot(snapshot:any):Promise<void>{
  const staged={...snapshot,previews:{...(snapshot.previews||{})}};
  await Promise.all(Object.entries(staged.previews).map(async([slot,value]:[string,any])=>{
-  if(typeof value==='string'&&value.startsWith('blob:')){try{staged.previews[slot]=await (await fetch(value)).blob()}catch{delete staged.previews[slot]}}
+  try{
+   if(typeof value==='string'&&value.startsWith('blob:'))staged.previews[slot]=await (await fetch(value)).blob();
+   else if(value instanceof File)staged.previews[slot]=value.slice(0,value.size,value.type);
+   else if(value instanceof Blob)staged.previews[slot]=value.slice(0,value.size,value.type);
+  }catch(error){console.warn('Could not stage poster image '+slot,error);delete staged.previews[slot]}
  }));
  return new Promise((resolve,reject)=>{const request=indexedDB.open('dentwin-preview-store',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('snapshots'))request.result.createObjectStore('snapshots')};request.onerror=()=>reject(request.error||new Error('Could not open poster storage'));request.onsuccess=()=>{const db=request.result;const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put(staged,POSTER_SNAPSHOT_KEY);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not save poster data'))};tx.onabort=()=>{db.close();reject(tx.error||new Error('Poster storage was interrupted'))}}});
 }
