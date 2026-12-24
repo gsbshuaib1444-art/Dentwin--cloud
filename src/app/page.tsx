@@ -92,10 +92,10 @@ export default function Home() {
  function startNew(){setSelected(null);setForm(blank());setUploads({});setPreviews({});setMessage('New patient record. Use a coded study ID, not a name.')}
  function edit(p:Patient){setSelected(p);const occlusionTypes=(p.occlusion||'').split(',').map((x:string)=>x.trim()).filter(Boolean);const storedAnaesthesia=Array.isArray(p.anesthesia_type)?p.anesthesia_type:[];setForm({...p,disabilities:(p.disabilities||[]).map((v:string)=>v.startsWith('Other:')?'Other':v),disability_other:(p.disabilities||[]).find((v:string)=>v.startsWith('Other:'))?.slice(6)||p.disability_other||'',habits:(p.habits||[]).map((v:string)=>v.startsWith('Other:')?'Other':v),habits_other:(p.habits||[]).find((v:string)=>v.startsWith('Other:'))?.slice(6)||p.habits_other||'',behaviour_management_methods:(p.behaviour_management_methods||[]).map((v:string)=>v.startsWith('Other:')?'Other':v),behaviour_management_other:(p.behaviour_management_methods||[]).find((v:string)=>v.startsWith('Other:'))?.slice(6)||p.behaviour_management_other||'',anesthesia_other:storedAnaesthesia.find((v:string)=>v.startsWith('Other:'))?.slice(6)||p.anesthesia_other||'',anesthesia_blocks:storedAnaesthesia.filter((v:string)=>!v.startsWith('Infiltration:')&&!v.startsWith('Other:')),anesthesia_infiltrations:storedAnaesthesia.filter((v:string)=>v.startsWith('Infiltration:')).map((v:string)=>v.slice(13)),occlusion_types:occlusionTypes,occlusion_detail:p.occlusion_detail||'',occlusion_primary_detail:p.occlusion_primary_detail||'',occlusion_permanent_detail:p.occlusion_permanent_detail||'',occlusion_other:p.occlusion_other||'',dmft:p.dmft??'',DMFT:p.DMFT??'',disability_status:(p.disabilities||[]).length?'Yes':'No',habit_status:(p.habits||[]).length?'Yes':'No',anesthesia_type:[...(storedAnaesthesia.some((v:string)=>!v.startsWith('Infiltration:')&&!v.startsWith('Other:'))?['Block']:[]),...(storedAnaesthesia.some((v:string)=>v.startsWith('Infiltration:'))?['Infiltration']:[])]});setUploads({});setPreviews({});setMessage('Editing '+p.study_id)}
  async function save(sourceForm:any=form,refreshPatients=true,quiet=false){
-  if(!supabase||!sourceForm.study_id?.trim()){setMessage('Study ID is required.');return null;}
-  if(!sourceForm.nickname?.trim()){setMessage('Patient name is required.');return null;}
-  if(!sourceForm.parent_guardian_name?.trim()){setMessage('Parent / Guardian Name is required.');return null;}
-  if(!sourceForm.parent_guardian_relationship?.trim()){setMessage('Relationship to Child is required.');return null;}
+  if(!supabase||!sourceForm.study_id?.trim()){if(!quiet)setMessage('Study ID is required.');return null;}
+  if(!sourceForm.nickname?.trim()){if(!quiet)setMessage('Patient name is required.');return null;}
+  if(!sourceForm.parent_guardian_name?.trim()){if(!quiet)setMessage('Parent / Guardian Name is required.');return null;}
+  if(!sourceForm.parent_guardian_relationship?.trim()){if(!quiet)setMessage('Relationship to Child is required.');return null;}
   if(!quiet){setBusy(true);setMessage('');}
   const photos={...(selected?.photos||sourceForm.photos||{})};
   const pendingUploads=Object.entries(uploads).filter((entry):entry is [string,File]=>!!entry[1]);
@@ -122,7 +122,7 @@ export default function Home() {
    saved=result.patient as Patient;
   }catch(error){if(!quiet)setMessage(error instanceof Error?error.message:'Could not save the patient record to Azure.');else console.error('DENTWIN Azure background save failed',error);if(!quiet)setBusy(false);return null;}
   if(!quiet)setBusy(false);
-  if(!quiet)setMessage('Patient profile and poster data saved securely to Azure.');if(window.opener&&!window.opener.closed)window.opener.postMessage({type:'DENTWIN_SAVE_COMPLETE'},window.location.origin);if(!quiet)setSelected(saved);if(pendingUploads.length)setUploads({});if(refreshPatients&&!quiet)await loadPatients();return saved;
+  if(!quiet)setMessage('Patient profile and poster data saved securely to Azure.');if(window.opener&&!window.opener.closed)window.opener.postMessage({type:'DENTWIN_SAVE_COMPLETE'},window.location.origin);setSelected(saved);if(pendingUploads.length)setUploads({});if(refreshPatients&&!quiet)await loadPatients();return saved;
  }
  // Debounced cloud autosave: wait until required identifiers are present, then save
  // the current patient record after the user pauses editing.
@@ -135,7 +135,7 @@ export default function Home() {
   autosaveTimer.current=setTimeout(async()=>{
    if(autosaveLock.current)return;
    autosaveLock.current=true;
-   try{await save(form,false)}catch(error){console.error('DENTWIN autosave failed',error);setMessage('Autosave failed. Please check your connection and try Preview Poster again.')}
+   try{await save(form,false,true)}catch(error){console.error('DENTWIN autosave failed',error)}
    finally{autosaveLock.current=false}
   },1500);
   return()=>{if(autosaveTimer.current)clearTimeout(autosaveTimer.current)};
@@ -188,7 +188,7 @@ export default function Home() {
   // Open from the current form immediately; cloud persistence runs independently.
   const imagePreviews:Record<string,any>={...previews};
   for(const [slot,file] of Object.entries(uploads)){if(file)imagePreviews[slot]=file}
-  const patient={...blank(),...(selected||{}),...form,parent_guardian_name:form.parent_guardian_name?.trim()||selected?.parent_guardian_name||null,parent_guardian_relationship:form.parent_guardian_relationship?.trim()||selected?.parent_guardian_relationship||null,id:selected?.id||'draft',photos:{...(selected?.photos||{})}} as Patient;
+  const patient={...blank(),...(selected||{}),...form,parent_guardian_name:form.parent_guardian_name?.trim()||selected?.parent_guardian_name||null,parent_guardian_relationship:form.parent_guardian_relationship?.trim()||selected?.parent_guardian_relationship||null,id:selected?.id||crypto.randomUUID(),photos:{...(selected?.photos||{})}} as Patient;
   const snapshot={patient,previews:imagePreviews,consentStatus};
   try{await writePosterSnapshot(snapshot)}catch(error){
    console.error('Could not stage poster preview',error);
@@ -199,7 +199,7 @@ export default function Home() {
   if(!previewWindow){setMessage('Allow pop-ups to open the poster preview.');return}
   // Quiet background save: it does not toggle the Preview Poster button.
   if(session&&form.study_id?.trim()&&form.nickname?.trim()&&form.parent_guardian_name?.trim()&&form.parent_guardian_relationship?.trim()){
-   void save({...form},false,true).catch(error=>console.error('DENTWIN background patient save failed',error));
+   void save({...form,id:patient.id},false,true).catch(error=>console.error('DENTWIN background patient save failed',error));
   }
  }
 
