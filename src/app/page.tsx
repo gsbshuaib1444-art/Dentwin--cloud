@@ -142,16 +142,26 @@ export default function Home() {
    await Promise.all(Object.entries(paths).map(async([slot,path])=>{
     if(!path||imagePreviews[slot])return;
     try{
-     const controller=new AbortController();
-     const timeout=window.setTimeout(()=>controller.abort(),12000);
-     try{
-      const response=await fetch('/api/storage?path='+encodeURIComponent(path),{headers:{Authorization:`Bearer ${session?.access_token}`},cache:'no-store',signal:controller.signal});
-      if(response.ok)imagePreviews[slot]=URL.createObjectURL(await response.blob());
-      else console.warn('Poster photo unavailable '+slot,response.status);
-     }finally{window.clearTimeout(timeout)}
+     const response=await fetch('/api/storage?path='+encodeURIComponent(path),{headers:{Authorization:`Bearer ${session?.access_token}`},cache:'no-store'});
+     if(response.ok)imagePreviews[slot]=URL.createObjectURL(await response.blob());
+     else console.warn('Poster photo unavailable '+slot,response.status);
     }catch(error){console.warn('Poster photo loading skipped '+slot,error)}
    }));
    for(const [slot,file] of Object.entries(uploads)){if(file){photos[slot]='preview-'+slot;imagePreviews[slot]=URL.createObjectURL(file)}}
+   // Blob URLs belong to this tab. Convert them to portable data URLs before passing
+   // the snapshot to the newly opened poster tab, otherwise images render as placeholders.
+   await Promise.all(Object.entries(imagePreviews).map(async([slot,url])=>{
+    if(!url?.startsWith('blob:'))return;
+    try{
+     const blob=await (await fetch(url)).blob();
+     imagePreviews[slot]=await new Promise<string>((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result||''));
+      reader.onerror=()=>reject(reader.error||new Error('Could not read photo'));
+      reader.readAsDataURL(blob);
+     });
+    }catch(error){console.warn('Could not prepare poster photo '+slot,error)}
+   }));
    const patient={...blank(),...savedPatient,...form,id:savedPatient.id,photos} as Patient;
    const snapshot={patient,previews:imagePreviews,consentStatus};
    localStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
