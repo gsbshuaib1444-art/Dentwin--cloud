@@ -7,7 +7,7 @@ import { getVercelOidcToken } from '@vercel/oidc';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const allowedSlots = new Set(['front','right_molar','left_molar','upper','lower','closeup','iopa_photo','opg_photo']);
+const allowedSlots = new Set(['profile_photo','front','right_molar','left_molar','upper','lower','closeup','iopa_photo','opg_photo']);
 const maxUploadBytes = 15 * 1024 * 1024;
 
 async function getUserId(request: NextRequest): Promise<string | null> {
