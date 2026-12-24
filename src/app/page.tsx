@@ -132,7 +132,7 @@ export default function Home() {
    finally{autosaveLock.current=false}
   },1500);
   return()=>{if(autosaveTimer.current)clearTimeout(autosaveTimer.current)};
- },[form,uploads,selected?.id,session,autosaveReady]);
+ },[form,uploads,selected?.id,session,autosaveReady,busy]);
  async function remove(p:Patient){if(!supabase||!confirm(`Delete patient ${p.study_id}? This cannot be undone.`))return;
    const paths=Object.values(p.photos||{}).filter(Boolean);if(paths.length){const response=await fetch('/api/storage',{method:'DELETE',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session?.access_token}`},body:JSON.stringify({paths})});if(!response.ok){const result=await response.json().catch(()=>({}));setMessage('Photo deletion failed: '+(result.error||response.statusText));return;}}
    const {error}=await supabase.from('patients').delete().eq('id',p.id);if(error)setMessage(error.message);else{setMessage('Patient deleted.');setSelected(null);setForm(blank());await loadPatients()}}
