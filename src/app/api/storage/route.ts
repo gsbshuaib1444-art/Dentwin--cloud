@@ -48,7 +48,9 @@ export async function POST(request: NextRequest) {
     const file = form.get('file');
     const studyId = String(form.get('studyId') || '');
     const slot = String(form.get('slot') || '');
-    if (!(file instanceof File) || !studyId.trim() || !allowedSlots.has(slot)) return NextResponse.json({ error: 'Invalid photo upload details.' }, { status: 400 });
+    if (!file || typeof file === 'string' || typeof (file as File).arrayBuffer !== 'function') return NextResponse.json({ error: 'The selected photo file was not received. Please choose it again.' }, { status: 400 });
+    if (!studyId.trim()) return NextResponse.json({ error: 'Study ID is missing. Please enter the Study ID before uploading.' }, { status: 400 });
+    if (!allowedSlots.has(slot)) return NextResponse.json({ error: `Unsupported photo field: ${slot || '(empty)'}. Please refresh DENTWIN and try again.` }, { status: 400 });
     if (!file.type.startsWith('image/')) return NextResponse.json({ error: 'Only image files can be uploaded.' }, { status: 415 });
     if (file.size <= 0 || file.size > maxUploadBytes) return NextResponse.json({ error: 'Photo must be smaller than 15 MB.' }, { status: 413 });
     const name = safeSegment(file.name || 'photo');
