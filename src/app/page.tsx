@@ -129,18 +129,37 @@ export default function Home() {
  async function previewPoster(){
   const previewWindow=window.open('about:blank','_blank');
   if(!previewWindow){setMessage('Allow pop-ups to open the poster preview.');return}
+  previewWindow.document.open();
+  previewWindow.document.write('<!doctype html><html><head><title>DENTWIN Poster Preview</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif;padding:32px;color:#24364b"><h2>Preparing your DENTWIN poster…</h2><p>Please keep this tab open.</p></body></html>');
+  previewWindow.document.close();
   setBusy(true);
-  const savedPatient=await save(form);
-  if(!savedPatient){setBusy(false);previewWindow.close();return}
-  const photos:Record<string,string>={...(savedPatient.photos||{})};
-  const imagePreviews:Record<string,string>={...previews};
-  const paths={...(savedPatient.photos||{}),iopa_photo:savedPatient.photos?.iopa_photo||savedPatient.iopa_photo||'',opg_photo:savedPatient.photos?.opg_photo||savedPatient.opg_photo||''};
-  for(const [slot,path] of Object.entries(paths)){if(path&&!imagePreviews[slot]){const url=await signed(path);if(url)imagePreviews[slot]=url}}
-  for(const [slot,file] of Object.entries(uploads)){if(file){photos[slot]='preview-'+slot;imagePreviews[slot]=URL.createObjectURL(file)}}
-  const patient={...blank(),...savedPatient,...form,id:savedPatient.id,photos} as Patient;
-  const snapshot={patient,previews:imagePreviews,consentStatus};
-  localStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
-  previewWindow.location.href='/?posterPreview=1';
+  try{
+   const savedPatient=await save(form);
+   if(!savedPatient){previewWindow.close();return}
+   const photos:Record<string,string>={...(savedPatient.photos||{})};
+   const imagePreviews:Record<string,string>={...previews};
+   const paths={...(savedPatient.photos||{}),iopa_photo:savedPatient.photos?.iopa_photo||savedPatient.iopa_photo||'',opg_photo:savedPatient.photos?.opg_photo||savedPatient.opg_photo||''};
+   for(const [slot,path] of Object.entries(paths)){
+    if(path&&!imagePreviews[slot]){
+     try{const url=await signed(path);if(url)imagePreviews[slot]=url}
+     catch(error){console.error('Could not load poster photo '+slot,error)}
+    }
+   }
+   for(const [slot,file] of Object.entries(uploads)){if(file){photos[slot]='preview-'+slot;imagePreviews[slot]=URL.createObjectURL(file)}}
+   const patient={...blank(),...savedPatient,...form,id:savedPatient.id,photos} as Patient;
+   const snapshot={patient,previews:imagePreviews,consentStatus};
+   localStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
+   previewWindow.location.replace(window.location.origin+'/?posterPreview=1');
+  }catch(error){
+   console.error('DENTWIN poster preview failed',error);
+   const detail=error instanceof Error?error.message:'An unexpected error occurred.';
+   try{
+    previewWindow.document.open();
+    previewWindow.document.write('<!doctype html><html><head><title>Poster preview error</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif;padding:32px;color:#24364b"><h2>Could not prepare the poster preview</h2><p>Please return to DENTWIN and try again.</p></body></html>');
+    previewWindow.document.close();
+   }catch{}
+   setMessage('Poster preview failed: '+detail);
+  }finally{setBusy(false)}
  }
  const clinicalEducation=getClinicalEducation(String(form.findings||''));
  const filtered=patients.filter(p=>p.study_id.toLowerCase().includes(search.toLowerCase())||(p.age||'').toLowerCase().includes(search.toLowerCase()));
