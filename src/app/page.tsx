@@ -188,7 +188,7 @@ export default function Home() {
   // Build the poster from the latest form values without waiting for photo downloads.
   const imagePreviews:Record<string,any>={...previews};
   for(const [slot,file] of Object.entries(uploads)){if(file)imagePreviews[slot]=file}
-  const patient={...blank(),...(selected||{}),...(savedPatient||{}),...form,id:savedPatient?.id||selected?.id||'draft',photos:{...(savedPatient?.photos||selected?.photos||{})}} as Patient;
+  const patient={...blank(),...(selected||{}),...(savedPatient||{}),...form,parent_guardian_name:form.parent_guardian_name?.trim()||savedPatient?.parent_guardian_name||selected?.parent_guardian_name||null,parent_guardian_relationship:form.parent_guardian_relationship?.trim()||savedPatient?.parent_guardian_relationship||selected?.parent_guardian_relationship||null,id:savedPatient?.id||selected?.id||'draft',photos:{...(savedPatient?.photos||selected?.photos||{})}} as Patient;
   const snapshot={patient,previews:imagePreviews,consentStatus};
   try{
    await writePosterSnapshot(snapshot);
