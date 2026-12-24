@@ -178,11 +178,17 @@ export default function Home() {
  }
  async function printPoster(){if(!selected)return;const imgs:Record<string,string>={};const paths={...(selected.photos||{}),iopa_photo:selected.photos?.iopa_photo||selected.iopa_photo||'',opg_photo:selected.photos?.opg_photo||selected.opg_photo||''};for(const [k,v] of Object.entries(paths))if(v)imgs[k]=await signed(v);setPreviews(imgs);setTimeout(()=>window.print(),500)}
  async function previewPoster(){
-  // Build the poster from the form already in memory. Do not wait for Azure uploads,
-  // patient-list refreshes, or photo downloads before showing the poster.
+  // Persist the patient form, including parent / guardian details, before generating the poster link.
+  // The informed-consent workflow remains unchanged.
+  let savedPatient:Patient|null=null;
+  if(session&&form.study_id?.trim()&&form.nickname?.trim()&&form.parent_guardian_name?.trim()&&form.parent_guardian_relationship?.trim()){
+   savedPatient=await save(form,false);
+   if(!savedPatient)return;
+  }
+  // Build the poster from the latest form values without waiting for photo downloads.
   const imagePreviews:Record<string,any>={...previews};
   for(const [slot,file] of Object.entries(uploads)){if(file)imagePreviews[slot]=file}
-  const patient={...blank(),...(selected||{}),...form,id:selected?.id||'draft',photos:{...(selected?.photos||{})}} as Patient;
+  const patient={...blank(),...(selected||{}),...(savedPatient||{}),...form,id:savedPatient?.id||selected?.id||'draft',photos:{...(savedPatient?.photos||selected?.photos||{})}} as Patient;
   const snapshot={patient,previews:imagePreviews,consentStatus};
   try{
    await writePosterSnapshot(snapshot);
