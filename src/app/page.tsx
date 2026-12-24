@@ -9,6 +9,11 @@ type Patient = {
   sugar: string|null; sweet_score_data?: Record<string,{foods:string;frequency:string}>|null; sweet_score?: number|null; sweet_score_interpretation?: string|null; between_meal_snacking?: string|null; snacking_frequency?: string|null; supervision: string|null; action1: string|null; action2: string|null;
   action3: string|null; recall: string|null; department: string|null; photos: Record<string,string>;
 };
+
+const POSTER_SNAPSHOT_KEY='dentwin-poster-preview';
+function writePosterSnapshot(snapshot:any):Promise<void>{return new Promise((resolve,reject)=>{const request=indexedDB.open('dentwin-preview-store',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('snapshots'))request.result.createObjectStore('snapshots')};request.onerror=()=>reject(request.error||new Error('Could not open poster storage'));request.onsuccess=()=>{const db=request.result;const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put(snapshot,POSTER_SNAPSHOT_KEY);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not save poster data'))};tx.onabort=()=>{db.close();reject(tx.error||new Error('Poster storage was interrupted'))}}})}
+function readPosterSnapshot():Promise<any>{return new Promise((resolve)=>{try{const request=indexedDB.open('dentwin-preview-store',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('snapshots'))request.result.createObjectStore('snapshots')};request.onerror=()=>resolve(null);request.onsuccess=()=>{const db=request.result;const tx=db.transaction('snapshots','readonly');const get=tx.objectStore('snapshots').get(POSTER_SNAPSHOT_KEY);get.onsuccess=()=>{db.close();resolve(get.result||null)};get.onerror=()=>{db.close();resolve(null)}}}catch{resolve(null)}})}
+
 const blank = () => ({study_id:'',parent_guardian_name:'',parent_guardian_relationship:'',age:'',gender:'',regional_language:'',history_present_illness:'',nickname:'',dentition:'Mixed',visit_date:new Date().toISOString().slice(0,10),dmft:'',DMFT:'',dmft_chart:{},plaque:'Not recorded',risk:'Not assessed',findings:'',explanation:'',chief_complaint:'',final_diagnosis:'',disabilities:[],disability_other:'',occlusion_types:[],occlusion:'',occlusion_other:'',occlusion_detail:'',occlusion_primary_detail:'',occlusion_permanent_detail:'',habits:[],habits_other:'',anesthesia:'None',anesthesia_type:[],anesthesia_blocks:[],anesthesia_infiltrations:[],anesthesia_other:'',behaviour_management_other:'',disability_status:'No',habit_status:'No',first_dental_visit:false,clinical_finding_type:'',behaviour_management:false,behaviour_management_methods:[],frankl_behavior:'',pain_score:0,pain_scale:'Wong-Baker FACES',pain_face:0,anxiety_score:null,medical_history:'',treatment_plan:[],treatment_other:'',iopa_photo:'',opg_photo:'',radiographic_findings:'',radiographic_interpretation:'',explanation_tamil:'',brushing:'Not recorded',fluoride:'Not recorded',sugar:'Not recorded',sweet_score_data:{liquid:{foods:'',frequency:'0'},sticky_solid:{foods:'',frequency:'0'},slowly_dissolving:{foods:'',frequency:'0'}},between_meal_snacking:'No',snacking_frequency:'',supervision:'Not recorded',action1:'',action2:'',action3:'',recall:'',department:'Paedodontics'});
 
 function briefText(value:string):string{const text=String(value||'').replace(/\s+/g,' ').trim();if(!text)return '';const sentences=text.match(/[^.!?।]+[.!?।]?/g)||[text];return sentences.slice(0,2).join(' ').trim();}
@@ -164,7 +169,7 @@ export default function Home() {
    }));
    const patient={...blank(),...savedPatient,...form,id:savedPatient.id,photos} as Patient;
    const snapshot={patient,previews:imagePreviews,consentStatus};
-   localStorage.setItem('dentwin-poster-preview',JSON.stringify(snapshot));
+   await writePosterSnapshot(snapshot);
    previewWindow.location.replace(window.location.origin+'/?posterPreview=1');
   }catch(error){
    console.error('DENTWIN poster preview failed',error);
