@@ -45,7 +45,7 @@ function getMediaContainer() {
 
 function parseRange(value: string | null, size: number) {
   if (!value) return null;
-  const match = /^bytes=(\\d*)-(\\d*)$/.exec(value.trim());
+  const match = /^bytes=(\d*)-(\d*)$/.exec(value.trim());
   if (!match || (!match[1] && !match[2])) return null;
   let start: number;
   let end: number;
