@@ -617,7 +617,7 @@ function Poster({patient:p,previews,onPrint,consentStatus='not_obtained',onConse
  const treatmentMediaKey=Object.keys(treatmentMediaFiles).find(key=>treatmentName.toLowerCase().includes(key));
  const treatmentMediaFile=treatmentMediaKey?treatmentMediaFiles[treatmentMediaKey]:null;
  const treatmentMediaUrl=treatmentMediaFile?'/api/treatment-media?file='+encodeURIComponent(treatmentMediaFile):'';
- const pulpectomyVideoUrl=isPulpectomy?'/api/treatment-media?file='+encodeURIComponent('Pulpectomy Video.MP4'):'';
+ const pulpectomyVideoUrl=treatmentName.toLowerCase().includes('pulpectomy')?'/api/treatment-media?file='+encodeURIComponent('Pulpectomy Video.MP4'):'';
 
  const isPulpectomy=treatmentName.toLowerCase().includes('pulpectomy');
  const isGIC=treatmentName.toLowerCase().includes('gic');
