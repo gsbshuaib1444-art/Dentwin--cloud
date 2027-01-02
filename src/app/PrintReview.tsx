@@ -493,7 +493,7 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
         </div>
         {p.consentStatus === "obtained" && treatment.length > 0 && (() => {
           const selected = treatment.map((item: string) => postOpInstructions[item.split(" – ")[0]]).filter(Boolean);
-          return selected.length ? <Card title="Post-operative instructions" className="pr-peach pr-postop"><div className="pr-postop-grid">{selected.map((item: any, i: number) => <section className="pr-postop-item" key={item.title + i}><h3>{item.title}</h3><div className="pr-postop-languages"><div><b>English</b><ul>{item.en.map((line: string, j: number) => <li key={"en" + j}>{line}</li>)}</ul></div><div><b>Tamil · தமிழ்</b><ul>{item.ta.map((line: string, j: number) => <li key={"ta" + j}>{line}</li></ul></div></div></section>)}</div></Card> : null;
+          return selected.length ? <Card title="Post-operative instructions" className="pr-peach pr-postop"><div className="pr-postop-grid">{selected.map((item: any, i: number) => <section className="pr-postop-item" key={item.title + i}><h3>{item.title}</h3><div className="pr-postop-languages"><div><b>English</b><ul>{item.en.map((line: string, j: number) => <li key={"en" + j}>{line}</li>)}</ul></div><div><b>Tamil · தமிழ்</b><ul>{item.ta.map((line: string, j: number) => <li key={"ta" + j}>{line}</li>)}</ul></div></div></section>)}</div></Card> : null;
         })()}
         <div className="pr-signatures"><div><span>Reviewed by / clinician</span><i/></div><div><span>Parent / guardian acknowledgement</span><i/></div><div><span>Date</span><i/></div></div>
         <footer className="pr-footer"><span>Confidential clinical record · Verify entries before printing or sharing</span><b>DENTWIN · 02 / 02</b></footer>
