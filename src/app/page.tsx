@@ -160,7 +160,7 @@ export default function Home() {
    frame.src=window.location.origin+'/?printReview=1';document.body.appendChild(frame);
    await new Promise<void>((resolve,reject)=>{
     const timeout=window.setTimeout(()=>reject(new Error('Print Review took too long to prepare.')),25000);
-    const check=()=>{try{const doc=frame?.contentDocument;const pages=doc?.querySelectorAll('.pr-document .pr-page');if(pages?.length===2&&Array.from(doc.querySelectorAll('.pr-document img')).every((img:any)=>img.complete)){window.clearTimeout(timeout);resolve();return}}catch{}window.setTimeout(check,150)};
+    const check=()=>{try{const doc=frame?.contentDocument;const pages=doc?.querySelectorAll('.pr-document .pr-page');if(pages?.length===2&&Array.from(doc?.querySelectorAll('.pr-document img')||[]).every((img:any)=>img.complete)){window.clearTimeout(timeout);resolve();return}}catch{}window.setTimeout(check,150)};
     frame!.addEventListener('load',()=>window.setTimeout(check,250),{once:true});
    });
    const doc=frame.contentDocument!;const pages=Array.from(doc.querySelectorAll('.pr-document .pr-page')) as HTMLElement[];
