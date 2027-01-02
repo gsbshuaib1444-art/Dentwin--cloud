@@ -105,20 +105,20 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
               {has(p.risk) && <p><b>Risk assessment:</b> {p.risk}</p>}
               {has(occlusion) && <p><b>Occlusion:</b> {occlusion}</p>}
               {(p.DMFT != null || p.dmft != null) && <p><b>DMFT / dmft:</b> {value(p.DMFT)}{p.DMFT != null && p.dmft != null ? ' / ' : ''}{value(p.dmft)} <span className="pr-muted">· Combined score: {dmft}</span></p>}
-              {p.dmft_chart && <p><b>Tooth chart:</b> {Object.entries(p.dmft_chart).filter(([, v]) => !!v).map(([tooth, status]) => tooth + ' (' + status + ')').join(', ') || 'No tooth-level entries'}</p>}
+              {p.dmft_chart && Object.entries(p.dmft_chart).some(([, v]) => !!v) && <p><b>Tooth chart:</b> {Object.entries(p.dmft_chart).filter(([, v]) => !!v).map(([tooth, status]) => tooth + ' (' + status + ')').join(', ')}</p>}
             </Card>
           </div>
           <div className="pr-stack">
             <Card title="Comfort & cooperation" className="pr-pink">
               <div className="pr-grid pr-grid-2">
-                <Field label="Pain score">{p.pain_face ?? p.pain_score ?? 'Not recorded'} / 10</Field>
-                <Field label="Pain scale">{value(p.pain_scale, 'Wong-Baker FACES')}</Field>
-                <Field label="Anxiety score">{p.anxiety_score == null ? 'Not recorded' : p.anxiety_score + ' / 5'}</Field>
+                <Field label="Pain score">{p.pain_face != null || p.pain_score != null ? (p.pain_face ?? p.pain_score) + ' / 10' : ''}</Field>
+                <Field label="Pain scale">{value(p.pain_scale)}</Field>
+                <Field label="Anxiety score">{p.anxiety_score == null ? '' : p.anxiety_score + ' / 5'}</Field>
                 <Field label="Frankl behaviour">{value(p.frankl_behavior)}</Field>
               </div>
             </Card>
             <Card title="Oral health habits & diet" className="pr-green">
-              <p>{habits || 'Not recorded'}</p>
+              {has(habits) && <p>{habits}</p>}
               {p.sweet_score_data && <div className="pr-small-table">{Object.entries(p.sweet_score_data).map(([key, entry]: any) => <div key={key}><b>{key.replaceAll('_', ' ')}</b><span>{value(entry?.foods, '—')}</span><span>Frequency: {value(entry?.frequency, '0')}</span></div>)}</div>}
             </Card>
           </div>
