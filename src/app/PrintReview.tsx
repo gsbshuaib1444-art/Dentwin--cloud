@@ -57,6 +57,30 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
   const treatmentText = treatment.map((item: string, i: number) => (i + 1) + '. ' + item).join('   |   ');
   const postOps = treatment.map((item: string) => item.split(' – ')[0]).filter(Boolean);
   const consent = p?.consentStatus || '';
+  const sweetData = p?.sweet_score_data || {};
+  const calculatedSweetScore = Number(p?.sweet_score ?? (Number(sweetData.liquid?.frequency || 0) * 5 + Number(sweetData.sticky_solid?.frequency || 0) * 10 + Number(sweetData.slowly_dissolving?.frequency || 0) * 15));
+  const hasSweetData = !!(sweetData.liquid?.frequency || sweetData.sticky_solid?.frequency || sweetData.slowly_dissolving?.frequency);
+  const preventiveAdvice: Array<{ title: string; text: string }> = [];
+  const needsBrushingAdvice = p?.brushing === 'Once daily' || p?.brushing === 'Less than daily';
+  const needsFluorideAdvice = p?.fluoride === 'No' || p?.fluoride === 'Not sure';
+  const needsSupervisionAdvice = p?.supervision === 'No' || p?.supervision === 'Rarely' || p?.supervision === 'Sometimes';
+  if (needsBrushingAdvice || needsFluorideAdvice || needsSupervisionAdvice) {
+    const advice: string[] = [];
+    if (needsBrushingAdvice) advice.push('Brush twice daily, including before bedtime');
+    if (needsFluorideAdvice) advice.push('use age-appropriate fluoride toothpaste');
+    if (needsSupervisionAdvice) advice.push('have a parent supervise brushing');
+    preventiveAdvice.push({ title: 'Brushing and fluoride', text: advice.join('; ') + '.' });
+  }
+  const hasFrequentSnacking = p?.between_meal_snacking === 'Yes' || (p?.snacking_frequency && p.snacking_frequency !== 'No');
+  const hasSugaryFoodRisk = (hasSweetData && calculatedSweetScore > 5) || Number(sweetData.sticky_solid?.frequency || 0) > 0 || Number(sweetData.slowly_dissolving?.frequency || 0) > 0;
+  const hasSugaryDrinkRisk = Number(sweetData.liquid?.frequency || 0) > 0;
+  if (hasFrequentSnacking || hasSugaryFoodRisk || hasSugaryDrinkRisk) {
+    const advice: string[] = [];
+    if (hasSugaryFoodRisk) advice.push('limit sweets, sticky treats and sugary snacks');
+    if (hasSugaryDrinkRisk) advice.push('choose water instead of sweetened drinks');
+    if (hasFrequentSnacking) advice.push('keep snacks to planned times');
+    preventiveAdvice.push({ title: 'Sugar and snacking', text: advice.join('; ') + '.' });
+  }
 
   useEffect(() => {
     document.title = 'DENTWIN · Print Review · ' + (p?.study_id || 'Patient');
@@ -158,6 +182,7 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
             {(has(p.treatment_parent_explanation_en || p.clinical_parent_explanation_en) || has(p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil)) && <Card title="Clinician notes & parent communication" className="pr-violet">{has(p.treatment_parent_explanation_en || p.clinical_parent_explanation_en) && <p><b>Parent explanation (English):</b> {p.treatment_parent_explanation_en || p.clinical_parent_explanation_en}</p>}{has(p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil) && <p><b>Parent explanation (Tamil):</b> {p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil}</p>}</Card>}
           </div>
         </div>
+        {preventiveAdvice.length > 0 && <Card title="Preventive advice · Helpful changes at home" className="pr-green pr-preventive">{preventiveAdvice.map((item, i) => <p key={i}><b>{item.title}:</b> {item.text}</p>)}</Card>}
         <div className="pr-signatures"><div><span>Reviewed by / clinician</span><i/></div><div><span>Parent / guardian acknowledgement</span><i/></div><div><span>Date</span><i/></div></div>
         <footer className="pr-footer"><span>Confidential clinical record · Verify entries before printing or sharing</span><b>DENTWIN · 02 / 02</b></footer>
       </article>
@@ -188,6 +213,7 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
       .pr-footer{margin-top:auto;border-top:1px solid #e1e7ee;padding-top:4px;display:flex;justify-content:space-between;color:#788797;font-size:7px}.pr-footer b{color:#526477;letter-spacing:.08em}
       /* Keep all clinical body copy at one consistent print size. */
       .pr-page .pr-card p,.pr-page .pr-field span,.pr-page .pr-field strong,.pr-page .pr-treatment-items>div,.pr-page .pr-treatment-note,.pr-page .pr-card ol,.pr-page .pr-card li,.pr-page .pr-small-table>div,.pr-page .pr-signatures span{font-size:9px!important;line-height:1.32}
+      .pr-page .pr-field span,.pr-page .pr-small-table b{font-weight:700}
       @media screen and (max-width:1100px){.pr-page{transform-origin:top center;max-width:100%;width:100%;height:auto;min-height:600px;overflow:visible}.pr-document{align-items:stretch}.pr-columns{grid-template-columns:1fr 1fr}}
       @media print{@page{size:A4 landscape;margin:0}.pr-shell{padding:0;background:white}.pr-toolbar{display:none!important}.pr-document{display:block}.pr-page{width:297mm;height:210mm;min-height:210mm;max-height:210mm;padding:8mm 9mm 7mm;box-shadow:none;margin:0;overflow:hidden;page-break-after:always;break-after:page}.pr-page:last-child{page-break-after:auto;break-after:auto}.pr-card{margin:2px 0}.pr-photo-row img{height:22mm}}
     `}</style>
