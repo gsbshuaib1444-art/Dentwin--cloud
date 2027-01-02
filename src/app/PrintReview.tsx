@@ -8,7 +8,7 @@ type PrintReviewProps = {
   onClose?: () => void;
 };
 
-function value(v: any, fallback = 'Not recorded') {
+function value(v: any, fallback = '') {
   if (v === null || v === undefined || v === '') return fallback;
   if (Array.isArray(v)) return v.length ? v.join(', ') : fallback;
   return String(v);
@@ -21,8 +21,10 @@ function Card({ title, children, className = '' }: any) {
   return <section className={'pr-card ' + className}><h2>{title}</h2><div>{children}</div></section>;
 }
 function Field({ label, children }: any) {
-  return <div className="pr-field"><span>{label}</span><strong>{children || 'Not recorded'}</strong></div>;
+  if (children === null || children === undefined || children === '') return null;
+  return <div className="pr-field"><span>{label}</span><strong>{children}</strong></div>;
 }
+function has(v: any) { return v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0); }
 
 export default function PrintReview({ patient: p, previews = {}, onClose }: PrintReviewProps) {
   const [printing, setPrinting] = useState(false);
@@ -32,7 +34,7 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
     ['upper', 'Upper'], ['lower', 'Lower'], ['closeup', 'Clinical close-up'],
     ['iopa_photo', 'IOPA'], ['opg_photo', 'OPG']
   ].filter(([key]) => !!previews[key as string]);
-  const nextRecall = p?.recall || 'Not recorded';
+  const nextRecall = p?.recall || '';
   const actions = [p?.action1, p?.action2, p?.action3].filter(Boolean);
   const dmft = Number(p?.dmft || 0) + Number(p?.DMFT || 0);
   const history = joinLines([
@@ -54,7 +56,7 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
   ]);
   const treatmentText = treatment.map((item: string, i: number) => (i + 1) + '. ' + item).join('   |   ');
   const postOps = treatment.map((item: string) => item.split(' – ')[0]).filter(Boolean);
-  const consent = p?.consentStatus || 'Review separately';
+  const consent = p?.consentStatus || '';
 
   useEffect(() => {
     document.title = 'DENTWIN · Print Review · ' + (p?.study_id || 'Patient');
@@ -84,7 +86,7 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
         <Card title="Patient & visit details" className="pr-blue">
           <div className="pr-grid pr-grid-4">
             <Field label="Child's name">{value(p.nickname)}</Field><Field label="Age / gender">{[p.age, p.gender].filter(Boolean).join(' · ')}</Field>
-            <Field label="Dentition">{value(p.dentition)}</Field><Field label="Department">{value(p.department)}</Field>
+            <Field label="Dentition">{value(p.dentition)}</Field>
             <Field label="Parent / guardian">{value(p.parent_guardian_name)}</Field><Field label="Relationship">{value(p.parent_guardian_relationship)}</Field>
             <Field label="Regional language">{value(p.regional_language)}</Field><Field label="Visit date">{value(p.visit_date)}</Field>
           </div>
@@ -92,17 +94,17 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
         <div className="pr-columns">
           <div className="pr-stack">
             <Card title="Presenting concern & history" className="pr-violet">
-              <p><b>Chief complaint:</b> {value(p.chief_complaint)}</p>
-              <p><b>History of presenting illness:</b> {value(p.history_present_illness)}</p>
-              <p><b>Medical / developmental context:</b> {history || 'Not recorded'}</p>
+              {has(p.chief_complaint) && <p><b>Chief complaint:</b> {p.chief_complaint}</p>}
+              {has(p.history_present_illness) && <p><b>History of presenting illness:</b> {p.history_present_illness}</p>}
+              {has(history) && <p><b>Medical / developmental context:</b> {history}</p>}
             </Card>
             <Card title="Clinical examination & findings" className="pr-amber">
-              <p><b>Clinical findings:</b> {value(p.findings)}</p>
-              <p><b>Clinical explanation:</b> {value(p.explanation)}</p>
-              <p><b>Oral hygiene / plaque:</b> {value(p.plaque)}</p>
-              <p><b>Risk assessment:</b> {value(p.risk)}</p>
-              <p><b>Occlusion:</b> {occlusion || 'Not recorded'}</p>
-              <p><b>DMFT / dmft:</b> {value(p.DMFT, '0')} / {value(p.dmft, '0')} <span className="pr-muted">· Combined score: {dmft}</span></p>
+              {has(p.findings) && <p><b>Clinical findings:</b> {p.findings}</p>}
+              {has(p.explanation) && <p><b>Clinical explanation:</b> {p.explanation}</p>}
+              {has(p.plaque) && <p><b>Oral hygiene / plaque:</b> {p.plaque}</p>}
+              {has(p.risk) && <p><b>Risk assessment:</b> {p.risk}</p>}
+              {has(occlusion) && <p><b>Occlusion:</b> {occlusion}</p>}
+              {(p.DMFT != null || p.dmft != null) && <p><b>DMFT / dmft:</b> {value(p.DMFT)}{p.DMFT != null && p.dmft != null ? ' / ' : ''}{value(p.dmft)} <span className="pr-muted">· Combined score: {dmft}</span></p>}
               {p.dmft_chart && <p><b>Tooth chart:</b> {Object.entries(p.dmft_chart).filter(([, v]) => !!v).map(([tooth, status]) => tooth + ' (' + status + ')').join(', ') || 'No tooth-level entries'}</p>}
             </Card>
           </div>
@@ -119,13 +121,9 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
               <p>{habits || 'Not recorded'}</p>
               {p.sweet_score_data && <div className="pr-small-table">{Object.entries(p.sweet_score_data).map(([key, entry]: any) => <div key={key}><b>{key.replaceAll('_', ' ')}</b><span>{value(entry?.foods, '—')}</span><span>Frequency: {value(entry?.frequency, '0')}</span></div>)}</div>}
             </Card>
-            <Card title="Radiographic assessment" className="pr-slate">
-              <p>{radiology || 'No radiographic interpretation recorded.'}</p>
-              {selectedPhotos.some(([key]) => key === 'iopa_photo' || key === 'opg_photo') && <div className="pr-photo-row">{selectedPhotos.filter(([key]) => key === 'iopa_photo' || key === 'opg_photo').map(([key, label]) => <figure key={key as string}><img src={previews[key as string]} alt={label as string}/><figcaption>{label}</figcaption></figure>)}</div>}
-            </Card>
           </div>
         </div>
-        {selectedPhotos.some(([key]) => !['iopa_photo', 'opg_photo'].includes(key as string)) && <Card title="Clinical photographs" className="pr-slate"><div className="pr-photo-row">{selectedPhotos.filter(([key]) => !['iopa_photo', 'opg_photo'].includes(key as string)).map(([key, label]) => <figure key={key as string}><img src={previews[key as string]} alt={label as string}/><figcaption>{label}</figcaption></figure>)}</div></Card>}
+        {selectedPhotos.length > 0 && <Card title="Clinical photographs & radiographs" className="pr-slate">{has(radiology) && <p><b>Radiographic findings:</b> {radiology}</p>}<div className="pr-photo-row">{selectedPhotos.map(([key, label]) => <figure key={key as string}><img src={previews[key as string]} alt={label as string}/><figcaption>{label}</figcaption></figure>)}</div></Card>}
         <footer className="pr-footer"><span>Confidential clinical record · For use by the treating dental team</span><b>DENTWIN · 01 / 02</b></footer>
       </article>
 
@@ -135,35 +133,29 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
           <div className="pr-id"><span>STUDY ID</span><b>{value(p.study_id)}</b><small>{value(p.nickname)}</small></div>
         </header>
         <Card title="Final diagnosis" className="pr-violet">
-          <p className="pr-diagnosis">{value(p.final_diagnosis)}</p>
+          {has(p.final_diagnosis) && <p className="pr-diagnosis">{p.final_diagnosis}</p>}
         </Card>
         <Card title="Consolidated treatment plan" className="pr-blue pr-treatment">
-          {treatment.length ? <div className="pr-treatment-items">{treatment.map((item: string, i: number) => <div key={i}><b>{i + 1}.</b><span>{item}</span></div>)}</div> : <p>No treatment plan recorded.</p>}
+          {treatment.length ? <div className="pr-treatment-items">{treatment.map((item: string, i: number) => <div key={i}><b>{i + 1}.</b><span>{item}</span></div>)}</div> : null}
           {p.treatment_parent_explanation_en && <p className="pr-treatment-note"><b>Clinical notes:</b> {String(p.treatment_parent_explanation_en).replace(/\n+/g, ' · ')}</p>}
         </Card>
         <div className="pr-columns">
           <div className="pr-stack">
             <Card title="Anaesthesia & behaviour management" className="pr-pink">
-              <p><b>Anaesthesia:</b> {value(p.anesthesia)}</p>
-              <p><b>Technique:</b> {value(p.anesthesia_type)}</p>
-              <p><b>Behaviour management:</b> {p.behaviour_management ? value(p.behaviour_management_methods, 'Required') : 'Not indicated'}</p>
+              {has(p.anesthesia) && <p><b>Anaesthesia:</b> {p.anesthesia}</p>}
+              {has(p.anesthesia_type) && <p><b>Technique:</b> {value(p.anesthesia_type)}</p>}
+              {p.behaviour_management === true && <p><b>Behaviour management:</b> {value(p.behaviour_management_methods, 'Required')}</p>}
             </Card>
             <Card title="Priority actions" className="pr-amber">
-              {actions.length ? <ol>{actions.map((action: string, i: number) => <li key={i}>{action}</li>)}</ol> : <p>No priority actions recorded.</p>}
+              {actions.length ? <ol>{actions.map((action: string, i: number) => <li key={i}>{action}</li>)}</ol> : null}
             </Card>
           </div>
           <div className="pr-stack">
             <Card title="Recall & next visit" className="pr-green">
               <div className="pr-grid pr-grid-2"><Field label="Recall interval">{nextRecall}</Field><Field label="Next visit">{value(p.next_visit_date || p.recall_date)}</Field></div>
             </Card>
-            <Card title="Consent status" className="pr-slate">
-              <p><b>Recorded status:</b> {value(consent, 'Not recorded')}</p>
-              <p className="pr-muted">The signed consent record and detailed procedure explanations remain available in the separate consent review.</p>
-            </Card>
-            <Card title="Clinician notes & parent communication" className="pr-violet">
-              <p><b>Parent explanation (English):</b> {value(p.treatment_parent_explanation_en || p.clinical_parent_explanation_en)}</p>
-              <p><b>Parent explanation (Tamil):</b> {value(p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil)}</p>
-            </Card>
+            {has(consent) && <Card title="Consent status" className="pr-slate"><p><b>Recorded status:</b> {consent}</p></Card>}
+            {(has(p.treatment_parent_explanation_en || p.clinical_parent_explanation_en) || has(p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil)) && <Card title="Clinician notes & parent communication" className="pr-violet">{has(p.treatment_parent_explanation_en || p.clinical_parent_explanation_en) && <p><b>Parent explanation (English):</b> {p.treatment_parent_explanation_en || p.clinical_parent_explanation_en}</p>}{has(p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil) && <p><b>Parent explanation (Tamil):</b> {p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil}</p>}</Card>}
           </div>
         </div>
         <div className="pr-signatures"><div><span>Reviewed by / clinician</span><i/></div><div><span>Parent / guardian acknowledgement</span><i/></div><div><span>Date</span><i/></div></div>
@@ -190,8 +182,8 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
       .pr-field{display:flex;flex-direction:column;gap:1px;min-width:0}.pr-field span{font-size:7px;text-transform:uppercase;letter-spacing:.05em;color:#718096}.pr-field strong{font-size:9px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
       .pr-columns{display:grid;grid-template-columns:1.05fr .95fr;gap:7px;min-height:0}.pr-stack{display:flex;flex-direction:column;gap:2px;min-width:0}
       .pr-muted{color:#64748b;font-weight:400}.pr-small-table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px}.pr-small-table>div{display:flex;flex-direction:column;gap:2px;border-top:1px solid #dce6df;padding-top:3px;font-size:8px}.pr-small-table b{text-transform:capitalize}.pr-small-table span{overflow-wrap:anywhere}
-      .pr-photo-row{display:flex;gap:7px;flex-wrap:wrap}.pr-photo-row figure{margin:0;width:24%;display:flex;flex-direction:column;align-items:center;gap:2px}.pr-photo-row img{height:27mm;max-width:100%;object-fit:contain;border:1px solid #dce4ed;border-radius:3px}.pr-photo-row figcaption{font-size:7px;color:#526477}
-      .pr-diagnosis{font-size:12px!important;font-weight:700}.pr-treatment-items{display:flex;flex-wrap:wrap;gap:5px 12px}.pr-treatment-items>div{display:flex;gap:5px;align-items:flex-start;font-size:9px;line-height:1.25;max-width:48%}.pr-treatment-items b{color:#1769aa}.pr-treatment-note{border-top:1px solid #dce4ed;padding-top:4px;margin-top:5px!important}
+      .pr-photo-row{display:flex;gap:7px;flex-wrap:wrap} .pr-photo-row figure{margin:0;width:18.5%;display:flex;flex-direction:column;align-items:center;gap:2px} .pr-photo-row img{height:25mm;width:100%;max-width:100%;object-fit:contain;border:1px solid #dce4ed;border-radius:3px}.pr-photo-row figcaption{font-size:7px;color:#526477}
+      .pr-diagnosis{font-size:12px!important;font-weight:700}.pr-treatment-items{display:flex;flex-wrap:wrap;gap:5px 12px} .pr-treatment-items>div{display:flex;gap:5px;align-items:flex-start;font-size:9px;line-height:1.32;max-width:48%}.pr-treatment-items b{color:#1769aa}.pr-treatment-note{border-top:1px solid #dce4ed;padding-top:4px;margin-top:5px!important}
       .pr-signatures{display:grid;grid-template-columns:1fr 1fr .55fr;gap:15px;margin-top:auto;padding:7px 2px 3px}.pr-signatures>div{display:flex;flex-direction:column;gap:12px}.pr-signatures span{font-size:8px;color:#596b7d}.pr-signatures i{display:block;border-bottom:1px solid #8a98a8}
       .pr-footer{margin-top:auto;border-top:1px solid #e1e7ee;padding-top:4px;display:flex;justify-content:space-between;color:#788797;font-size:7px}.pr-footer b{color:#526477;letter-spacing:.08em}
       @media screen and (max-width:1100px){.pr-page{transform-origin:top center;max-width:100%;width:100%;height:auto;min-height:600px;overflow:visible}.pr-document{align-items:stretch}.pr-columns{grid-template-columns:1fr 1fr}}
