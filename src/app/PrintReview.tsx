@@ -26,6 +26,7 @@ function Field({ label, children }: any) {
 }
 function has(v: any) { return v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0); }
 
+type PostOpCopy = { title: string; en: string[]; ta: string[]; medication?: { en: string[]; ta: string[] } };
 const postOpInstructions: Record<string,PostOpCopy> = {
 'Oral prophylaxis': {title:'Oral prophylaxis',en:[
 'Brush twice daily with fluoride toothpaste and clean the teeth and gum line gently.',
@@ -330,7 +331,7 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
   ].filter(([key]) => !!previews[key as string]);
   const nextRecall = p?.recall || '1 week';
   const nextVisitDate = (() => {
-    const match = nextRecall.trim().match(/^(?:after\\s+)?(\\d+)\\s*(d|day|days|w|wk|wks|week|weeks|m|mo|mos|month|months|y|yr|yrs|year|years)$/i);
+    const match = nextRecall.trim().match(/^(?:after\s+)?(\d+)\s*(d|day|days|w|wk|wks|week|weeks|m|mo|mos|month|months|y|yr|yrs|year|years)$/i);
     if (!match || !p?.visit_date) return '';
     const amount = Number(match[1]); if (!Number.isSafeInteger(amount) || amount < 1 || amount > 3650) return '';
     const date = new Date(p.visit_date + 'T12:00:00'); if (Number.isNaN(date.getTime())) return '';
