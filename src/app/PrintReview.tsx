@@ -464,36 +464,36 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
           <div><div className="pr-brand">DENTWIN <span>· TREATMENT & FOLLOW-UP</span></div><h1>Diagnosis, Treatment & Care Plan</h1><p>Clinical review · Page 2 of 2</p></div>
           <div className="pr-id"><span>STUDY ID</span><b>{value(p.study_id)}</b><small>{value(p.nickname)}</small></div>
         </header>
-        <Card title="Final diagnosis" className="pr-violet">
-          {has(p.final_diagnosis) && <p className="pr-diagnosis">{p.final_diagnosis}</p>}
-        </Card>
-        <Card title="Consolidated treatment plan" className="pr-blue pr-treatment">
-          {treatment.length ? <div className="pr-treatment-items">{treatment.map((item: string, i: number) => <div key={i}><b>{i + 1}.</b><span>{item}</span></div>)}</div> : null}
-          {p.treatment_parent_explanation_en && <p className="pr-treatment-note"><b>Clinical notes:</b> {String(p.treatment_parent_explanation_en).replace(/\n+/g, ' · ')}</p>}
-        </Card>
-        <div className="pr-columns">
-          <div className="pr-stack">
+        <div className="pr-page2-top">
+          <Card title="Final diagnosis" className="pr-violet">
+            {has(p.final_diagnosis) && <p className="pr-diagnosis">{p.final_diagnosis}</p>}
+          </Card>
+          <Card title="Consolidated treatment plan" className="pr-blue pr-treatment">
+            {treatment.length ? <div className="pr-treatment-items">{treatment.map((item: string, i: number) => <div key={i}><b>{i + 1}.</b><span>{item}</span></div>)}</div> : null}
+            {p.treatment_parent_explanation_en && <p className="pr-treatment-note"><b>Clinical notes:</b> {String(p.treatment_parent_explanation_en).replace(/\\n+/g, ' · ')}</p>}
+          </Card>
+        </div>
+        <div className="pr-page2-middle">
+          <div className="pr-page2-left">
             <Card title="Anaesthesia & behaviour management" className="pr-pink">
               {has(p.anesthesia) && <p><b>Anaesthesia:</b> {p.anesthesia}</p>}
               {has(p.anesthesia_type) && <p><b>Technique:</b> {value(p.anesthesia_type)}</p>}
               {p.behaviour_management === true && <p><b>Behaviour management:</b> {value(p.behaviour_management_methods, 'Required')}</p>}
             </Card>
-            <Card title="Priority actions" className="pr-amber">
-              {actions.length ? <ol>{actions.map((action: string, i: number) => <li key={i}>{action}</li>)}</ol> : null}
-            </Card>
-          </div>
-          <div className="pr-stack">
+            {actions.length > 0 && <Card title="Priority actions" className="pr-amber"><ol>{actions.map((action: string, i: number) => <li key={i}>{action}</li>)}</ol></Card>}
             <Card title="Recall & next visit" className="pr-green">
               <div className="pr-grid pr-grid-2"><Field label="Recall interval">{nextRecall}</Field><Field label="Next visit">{nextVisitDate}</Field></div>
             </Card>
             {has(consent) && <Card title="Consent status" className="pr-slate"><p><b>Recorded status:</b> {consent}</p></Card>}
+          </div>
+          <div className="pr-page2-right">
             {(has(p.treatment_parent_explanation_en || p.clinical_parent_explanation_en) || has(p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil)) && <Card title="Clinician notes & parent communication" className="pr-violet">{has(p.treatment_parent_explanation_en || p.clinical_parent_explanation_en) && <p><b>Parent explanation (English):</b> {p.treatment_parent_explanation_en || p.clinical_parent_explanation_en}</p>}{has(p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil) && <p><b>Parent explanation (Tamil):</b> {p.treatment_parent_explanation_ta || p.clinical_parent_explanation_ta || p.explanation_tamil}</p>}</Card>}
+            {preventiveAdvice.length > 0 && <Card title="Preventive advice · Helpful changes at home" className="pr-green pr-preventive">{preventiveAdvice.map((item, i) => <p key={i}><b>{item.title}:</b> {item.text}</p>)}</Card>}
           </div>
         </div>
-        {preventiveAdvice.length > 0 && <Card title="Preventive advice · Helpful changes at home" className="pr-green pr-preventive">{preventiveAdvice.map((item, i) => <p key={i}><b>{item.title}:</b> {item.text}</p>)}</Card>}
         {p.consentStatus === "obtained" && treatment.length > 0 && (() => {
           const selected = treatment.map((item: string) => postOpInstructions[item.split(" – ")[0]]).filter(Boolean);
-          return selected.length ? <Card title="Post-operative instructions" className="pr-peach pr-postop"><div className="pr-postop-grid">{selected.map((item: any, i: number) => <section className="pr-postop-item" key={item.title + i}><h3>{item.title}</h3><div className="pr-postop-languages"><div><b>English</b><ul>{item.en.map((line: string, j: number) => <li key={"en" + j}>{line}</li>)}</ul></div><div><b>Tamil · தமிழ்</b><ul>{item.ta.map((line: string, j: number) => <li key={"ta" + j}>{line}</li>)}</ul></div></div></section>)}</div></Card> : null;
+          return selected.length ? <Card title="Post-operative instructions" className="pr-peach pr-postop"><div className="pr-postop-grid">{selected.map((item: any, i: number) => <section className="pr-postop-item" key={item.title + i}><h3>{item.title}</h3><div className="pr-postop-languages"><div><b>English</b><ul>{item.en.map((line: string, j: number) => <li key={"en" + j}>{line}</li>)}</ul></div><div><b>Tamil · தமிழ்</b><ul>{item.ta.map((line: string, j: number) => <li key={"ta" + j}>{line}</li></ul></div></div></section>)}</div></Card> : null;
         })()}
         <div className="pr-signatures"><div><span>Reviewed by / clinician</span><i/></div><div><span>Parent / guardian acknowledgement</span><i/></div><div><span>Date</span><i/></div></div>
         <footer className="pr-footer"><span>Confidential clinical record · Verify entries before printing or sharing</span><b>DENTWIN · 02 / 02</b></footer>
@@ -526,6 +526,24 @@ export default function PrintReview({ patient: p, previews = {}, onClose }: Prin
       /* Keep all clinical body copy at one consistent print size. */
       .pr-page .pr-card p,.pr-page .pr-field span,.pr-page .pr-field strong,.pr-page .pr-treatment-items>div,.pr-page .pr-treatment-note,.pr-page .pr-card ol,.pr-page .pr-card li,.pr-page .pr-small-table>div,.pr-page .pr-signatures span{font-size:9px!important;line-height:1.32}
       .pr-page .pr-field span,.pr-page .pr-small-table b{font-weight:700}
+      .pr-page2-top{display:grid;grid-template-columns:1fr;gap:3px}
+      .pr-page2-middle{display:grid;grid-template-columns:.92fr 1.08fr;gap:6px;align-items:start}
+      .pr-page2-left,.pr-page2-right{display:flex;flex-direction:column;gap:3px;min-width:0}
+      .pr-page2-middle .pr-card{margin:0;padding:5px 7px}
+      .pr-page2-middle .pr-card h2{margin-bottom:3px}
+      .pr-page2-middle .pr-card p{margin:1px 0}
+      .pr-page2-middle .pr-card ol{margin:1px 0;padding-left:17px}
+      .pr-postop{padding:5px 7px;margin:2px 0 0}
+      .pr-postop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+      .pr-postop-item{min-width:0;border-top:1px solid #eadfce;padding-top:3px;break-inside:avoid}
+      .pr-postop-item h3{font-size:9px;font-weight:800;margin:0 0 3px;color:#29445f}
+      .pr-postop-languages{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .pr-postop-languages b{font-size:7px}
+      .pr-postop-languages ul{margin:1px 0 0;padding-left:11px}
+      .pr-postop-languages li{font-size:7px!important;line-height:1.15!important;margin:1px 0}
+      .pr-postop-languages li,.pr-postop-item{overflow-wrap:anywhere}
+      .pr-page2-middle+.pr-postop{margin-top:2px}
+
       .pr-peach{background:#fff9f1;border-left-color:#d1a34a}.pr-postop{padding:5px 7px}.pr-postop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.pr-postop-item{min-width:0;border-top:1px solid #eadfce;padding-top:3px;break-inside:avoid}.pr-postop-item h3{font-size:9px;font-weight:800;margin:0 0 3px;color:#29445f}.pr-postop-languages{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pr-postop-languages b{font-size:8px}.pr-postop-languages ul{margin:2px 0 0;padding-left:12px}.pr-postop-languages li{font-size:7px!important;line-height:1.2!important;margin:1px 0}.pr-postop-languages li,.pr-postop-item{overflow-wrap:anywhere}
       @media screen and (max-width:1100px){.pr-page{transform-origin:top center;max-width:100%;width:100%;height:auto;min-height:600px;overflow:visible}.pr-document{align-items:stretch}.pr-columns{grid-template-columns:1fr 1fr}}
       @media print{@page{size:A4 landscape;margin:0}.pr-shell{padding:0;background:white}.pr-toolbar{display:none!important}.pr-document{display:block}.pr-page{width:297mm;height:210mm;min-height:210mm;max-height:210mm;padding:8mm 9mm 7mm;box-shadow:none;margin:0;overflow:hidden;page-break-after:always;break-after:page}.pr-page:last-child{page-break-after:auto;break-after:auto}.pr-card{margin:2px 0}.pr-photo-row img{height:22mm}}
