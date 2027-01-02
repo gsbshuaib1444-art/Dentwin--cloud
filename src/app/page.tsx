@@ -553,7 +553,7 @@ const consentRiskTamil:Record<string,string[]>={
 'Other':['குறிப்பிட்ட சிகிச்சைக்கான அபாயங்கள் மற்றும் சிக்கல்களை சிகிச்சையளிக்கும் பல் மருத்துவர் தனியாக விளக்க வேண்டும். இந்த பொதுவான பதிவு அதற்குப் பதிலாகாது.']
 };
 
-function Poster({patient:p,previews,onPrint,consentStatus='not_obtained',onConsent}:{patient:Patient,previews:Record<string,string>,onPrint:()=>void,consentStatus?:'obtained'|'declined'|'deferred'|'not_obtained',onConsent:()=>void,onRecallChange?:(value:string)=>void}){
+function Poster({patient:p,previews,onPrint,consentStatus='not_obtained',onConsent,onRecallChange}:{patient:Patient,previews:Record<string,string>,onPrint:()=>void,consentStatus?:'obtained'|'declined'|'deferred'|'not_obtained',onConsent:()=>void,onRecallChange?:(value:string)=>void}){
  const [recallInterval,setRecallInterval]=useState(p.recall||'1 week');
  const recallDate=(()=>{
   const match=recallInterval.trim().match(/^(?:after\s+)?(\d+)\s*(d|day|days|w|wk|wks|week|weeks|m|mo|mos|month|months|y|yr|yrs|year|years)$/i);
